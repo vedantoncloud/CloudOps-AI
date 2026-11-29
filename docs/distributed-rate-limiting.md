@@ -27,6 +27,11 @@ requests receive HTTP 503 rather than silently falling back to independent
 per-process counters. Requests exceeding the configured budget receive HTTP 429
 with `Retry-After`.
 
-This remains a fixed-window policy. Limits apply independently to authenticated
-tenant/principal identities; unauthenticated requests are keyed by client
-address. Monitor the shared database as part of the persistence deployment.
+This remains a fixed-window policy. Authenticated requests are limited
+independently by tenant/principal identity. Rejected authentication attempts
+(HTTP 401) use a separate client-address bucket and do not consume an
+authenticated principal's quota. The middleware uses the ASGI connection's
+client address; it does not parse `X-Forwarded-For` itself. When deploying
+behind a reverse proxy, configure the ASGI server to trust forwarded client
+addresses only from the proxy's known IPs or networks. Monitor the shared
+database as part of the persistence deployment.
