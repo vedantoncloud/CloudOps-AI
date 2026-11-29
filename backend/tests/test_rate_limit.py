@@ -3,7 +3,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from auth import AccessControlMiddleware, Principal
-from rate_limit import FailedAuthenticationRateLimitMiddleware, RateLimitMiddleware, RequestRateLimiter
+from rate_limit import (
+    FailedAuthenticationRateLimitMiddleware,
+    RateLimitMiddleware,
+    RequestRateLimiter,
+)
 
 
 def _client(limiter, tokens=None):
@@ -109,7 +113,7 @@ def test_rate_limit_does_not_allow_unauthenticated_requests_through():
     assert client.get("/items").status_code == 401
 
 
-def test_failed_authentication_is_limited_by_client_address_without_affecting_principals():
+def test_failed_auth_is_limited_by_client_address_without_affecting_principals():
     limiter = RequestRateLimiter(limit=1, window_seconds=10)
     client = _client(limiter)
 
@@ -120,7 +124,7 @@ def test_failed_authentication_is_limited_by_client_address_without_affecting_pr
     assert blocked.status_code == 429
     assert blocked.headers["retry-after"] == "10"
 
-    # Authenticated identities use their own principal buckets, not the failed-auth IP bucket.
+    # Authenticated identities use principal buckets, separate from the failed-auth IP bucket.
     alice = {"Authorization": "Bearer alice-token"}
     bob = {"Authorization": "Bearer bob-token"}
     assert client.get("/items", headers=alice).status_code == 200
