@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from auth import AccessControlMiddleware, Principal
-from rate_limit import RateLimitMiddleware, RequestRateLimiter
+from rate_limit import FailedAuthenticationRateLimitMiddleware, RateLimitMiddleware, RequestRateLimiter
 
 
 def _client(limiter, tokens=None):
@@ -19,6 +19,7 @@ def _client(limiter, tokens=None):
             "bob-token": Principal("bob", "reader", "tenant-a"),
         },
     )
+    app.add_middleware(FailedAuthenticationRateLimitMiddleware, limiter=limiter)
 
     @app.get("/items")
     def items():
@@ -106,6 +107,35 @@ def test_rate_limit_does_not_allow_unauthenticated_requests_through():
     client = _client(RequestRateLimiter(limit=1, window_seconds=10))
 
     assert client.get("/items").status_code == 401
+
+
+def test_failed_authentication_is_limited_by_client_address_without_affecting_principals():
+    limiter = RequestRateLimiter(limit=1, window_seconds=10)
+    client = _client(limiter)
+
+    # Forwarded headers supplied by the caller do not create new client buckets.
+    first = client.get("/items", headers={"X-Forwarded-For": "203.0.113.10"})
+    blocked = client.get("/items", headers={"X-Forwarded-For": "198.51.100.20"})
+    assert first.status_code == 401
+    assert blocked.status_code == 429
+    assert blocked.headers["retry-after"] == "10"
+
+    # Authenticated identities use their own principal buckets, not the failed-auth IP bucket.
+    alice = {"Authorization": "Bearer alice-token"}
+    bob = {"Authorization": "Bearer bob-token"}
+    assert client.get("/items", headers=alice).status_code == 200
+    assert client.get("/items", headers=alice).status_code == 429
+    assert client.get("/items", headers=bob).status_code == 200
+
+
+def test_authenticated_forbidden_responses_do_not_consume_failed_auth_budget():
+    client = _client(RequestRateLimiter(limit=1, window_seconds=10))
+    headers = {"Authorization": "Bearer alice-token"}
+
+    # Reader tokens are authenticated but cannot access this administrator endpoint.
+    for _ in range(3):
+        response = client.get("/operations/failures", headers=headers)
+        assert response.status_code == 403
 
 
 
