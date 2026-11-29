@@ -14,7 +14,7 @@ from sqlalchemy import create_engine, text
 
 from auth import AccessControlMiddleware, require_role
 from observability import RequestObservabilityMiddleware, aws_operation_metrics, database_operation_metrics, request_metrics
-from rate_limit import RateLimitMiddleware
+from rate_limit import FailedAuthenticationRateLimitMiddleware, RateLimitMiddleware
 from request_limits import RequestSizeLimitMiddleware, ResponseSizeLimitMiddleware
 from security_headers import SecurityHeadersMiddleware
 from services.aws_service import AWSService
@@ -49,6 +49,8 @@ app.add_middleware(RequestSizeLimitMiddleware)
 app.add_middleware(ResponseSizeLimitMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(AccessControlMiddleware)
+# Count rejected credentials by client address without changing authenticated quotas.
+app.add_middleware(FailedAuthenticationRateLimitMiddleware)
 app.add_middleware(RequestObservabilityMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 
