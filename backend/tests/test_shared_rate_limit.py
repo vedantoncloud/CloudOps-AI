@@ -71,6 +71,44 @@ def test_shared_limiter_rejects_unsupported_database_url():
         SharedSQLRequestRateLimiter(10, 60, "postgresql://localhost/cloudops")
 
 
+def test_failed_authentication_budget_is_shared_between_middleware_instances(shared_database_url):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from auth import AccessControlMiddleware, Principal
+    from rate_limit import FailedAuthenticationRateLimitMiddleware
+
+    tokens = {"valid-token": Principal("alice", "reader", "tenant-a")}
+
+    def build_client():
+        app = FastAPI()
+        app.add_middleware(
+            AccessControlMiddleware,
+            mode="token",
+            tokens=tokens,
+        )
+        limiter = SharedSQLRequestRateLimiter(1, 60, shared_database_url, clock=lambda: 5)
+        app.add_middleware(FailedAuthenticationRateLimitMiddleware, limiter=limiter)
+
+        @app.get("/items")
+        def items():
+            return {"items": []}
+
+        return TestClient(app), limiter
+
+    first_client, first_limiter = build_client()
+    second_client, second_limiter = build_client()
+    try:
+        assert first_client.get("/items").status_code == 401
+        blocked = second_client.get("/items").status_code
+        assert blocked == 429
+    finally:
+        first_client.close()
+        second_client.close()
+        first_limiter.close()
+        second_limiter.close()
+
+
 def test_shared_limiter_hashes_identity_before_persisting(shared_database_url):
     from sqlalchemy import create_engine, text
     limiter = SharedSQLRequestRateLimiter(10, 60, shared_database_url, clock=lambda: 5)

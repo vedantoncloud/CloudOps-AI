@@ -338,10 +338,12 @@ private interface; the sample port binding is loopback-only. `GET /health` is
 the liveness probe and `GET /ready` checks AWS and persistent-store readiness.
 
 The API applies a fixed-window request limit of 120 requests per
-authenticated tenant/principal identity (or client address before
-authentication) per 60 seconds. Set `CLOUDOPS_RATE_LIMIT_REQUESTS` and
-`CLOUDOPS_RATE_LIMIT_WINDOW_SECONDS` to positive integers to adjust it.
-Exceeded limits return HTTP 429 with a `Retry-After` header.
+authenticated tenant/principal identity per 60 seconds. Rejected authentication
+attempts (HTTP 401) use a separate bucket keyed by the ASGI client address, so
+failed credentials cannot bypass rate limiting or consume another tenant's
+authenticated quota. Set `CLOUDOPS_RATE_LIMIT_REQUESTS` and
+`CLOUDOPS_RATE_LIMIT_WINDOW_SECONDS` to positive integers to adjust both
+limits. Exceeded limits return HTTP 429 with a `Retry-After` header.
 
 When `CLOUDOPS_DATABASE_URL` is unset, counters are bounded and held in each
 process's memory, so each worker enforces its own quota. When the variable is
