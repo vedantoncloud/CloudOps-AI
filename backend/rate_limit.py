@@ -170,6 +170,44 @@ class SharedSQLRequestRateLimiter:
         self._engine.dispose()
 
 
+class FailedAuthenticationRateLimitMiddleware(BaseHTTPMiddleware):
+    """Limit rejected authentication attempts by the ASGI client address."""
+
+    def __init__(self, app, limiter=None):
+        super().__init__(app)
+        self.limiter = limiter or RequestRateLimiter.from_environment()
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        if response.status_code != 401 or request.method == "OPTIONS":
+            return response
+
+        # Use the ASGI peer address. Do not parse X-Forwarded-For here:
+        # forwarded headers are trustworthy only after server-level proxy
+        # allowlisting has established the actual client address.
+        client = request.client.host if request.client else "unknown"
+        key = f"failed-auth-address:{client}"
+        if isinstance(self.limiter, SharedSQLRequestRateLimiter):
+            try:
+                allowed, retry_after = await run_in_threadpool(self.limiter.allow, key)
+            except RuntimeError:
+                return JSONResponse(
+                    status_code=503,
+                    content={"detail": "Request rate limiting is temporarily unavailable"},
+                    headers={"Retry-After": "1"},
+                )
+        else:
+            allowed, retry_after = self.limiter.allow(key)
+
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Request rate limit exceeded"},
+                headers={"Retry-After": str(retry_after)},
+            )
+        return response
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(self, app, limiter=None):
         super().__init__(app)
