@@ -114,7 +114,7 @@ def test_rate_limit_does_not_allow_unauthenticated_requests_through():
 
 
 def test_failed_auth_is_limited_by_client_address_without_affecting_principals():
-    limiter = RequestRateLimiter(limit=1, window_seconds=10)
+    limiter = RequestRateLimiter(limit=1, window_seconds=10, clock=lambda: 5)
     client = _client(limiter)
 
     # Forwarded headers supplied by the caller do not create new client buckets.
@@ -122,7 +122,7 @@ def test_failed_auth_is_limited_by_client_address_without_affecting_principals()
     blocked = client.get("/items", headers={"X-Forwarded-For": "198.51.100.20"})
     assert first.status_code == 401
     assert blocked.status_code == 429
-    assert blocked.headers["retry-after"] == "10"
+    assert blocked.headers["retry-after"] == "5"
 
     # Authenticated identities use principal buckets, separate from the failed-auth IP bucket.
     alice = {"Authorization": "Bearer alice-token"}
