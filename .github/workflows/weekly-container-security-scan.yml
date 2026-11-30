@@ -1,0 +1,44 @@
+name: Weekly Container Security Scan
+
+on:
+  schedule:
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-container-security-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build production container image
+        run: docker build --pull --tag cloudops-ai:security-scan .
+
+      - name: Scan production container image (report-only)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: cloudops-ai:security-scan
+          version: v0.76.2
+          format: json
+          output: trivy-image-report.json
+          exit-code: "0"
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          vuln-type: os,library
+
+      - name: Upload container vulnerability report
+        if: always() && hashFiles('trivy-image-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-container-vulnerability-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: trivy-image-report.json
+          if-no-files-found: error
+          retention-days: 14
