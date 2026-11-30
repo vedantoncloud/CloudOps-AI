@@ -3,6 +3,50 @@
 CloudOps AI is a cloud operations platform designed to help monitor,
 analyze, and manage cloud infrastructure through a secured browser console and API.
 
+## Recruiter overview
+
+CloudOps-AI is a portfolio/demo-ready cloud operations platform built with FastAPI. Its focus is secure, tenant-aware visibility and governance—not unrestricted infrastructure control.
+
+- **Tenant isolation:** tenant-specific AWS role mappings and cross-account access through STS AssumeRole.
+- **Cloud visibility:** read-only inventory and posture checks for AWS services including EC2, S3, EBS, and RDS.
+- **Safe operations:** governance and remediation planning are dry-run only; infrastructure mutations are disabled.
+- **Auditability:** actor- and tenant-scoped audit history, with tamper-evident audit-chain verification and export capabilities.
+- **Operations:** browser console, health/readiness endpoints, structured logs, and Prometheus metrics.
+- **Delivery quality:** Docker packaging, GitHub Actions checks, dependency auditing, container scanning, and automated backend tests.
+
+### Architecture at a glance
+
+```mermaid
+flowchart LR
+    U[Operator] --> API[FastAPI API and Console]
+    API --> AUTH[Authentication and Tenant Context]
+    AUTH --> AUDIT[Audit and Governance Services]
+    AUTH --> AWS[Read-only AWS Service Layer]
+    AWS --> STS[AWS STS AssumeRole]
+    STS --> ACCT[Tenant AWS Account]
+    AUDIT --> DB[(SQLite / MySQL)]
+```
+
+### Local quickstart
+
+For a local-only development instance:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Then open [http://localhost:8000/console](http://localhost:8000/console). The Compose profile uses development authentication and is intended for your own machine only; do not expose it to a network.
+
+To run the backend tests without Docker:
+
+```bash
+python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+python -m pytest backend/tests
+```
+
+
+
 ## Project Status
 
 **Portfolio milestone — 28 November 2026.** The current `main` branch
