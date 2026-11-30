@@ -32,3 +32,8 @@ cloudops_audit_events.db
 cloudops_audit_events.db-wal
 cloudops_audit_events.db-shm
 cloudops_audit_events.db-journal
+
+# Test coverage outputs
+.coverage
+.coverage.*
+coverage.xml
