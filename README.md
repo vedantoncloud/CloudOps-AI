@@ -12,12 +12,12 @@ autonomous run history. In development auth mode it connects without a token;
 in token mode, enter a bearer token in the console. The token is held in page
 memory and cleared when the page closes.
 
-The verified `main` commit is `4ef14c3` (PR #177, local Docker Compose
-workflow). Its post-merge CI run
-[#46051732942](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/46051732942)
-passed all three jobs: backend tests and production-container smoke tests,
-MySQL 8.4 migrations and MySQL-backed production-container smoke tests, and
-the pinned dependency audit. Recent security and developer-experience updates
+The verified `main` commit is `b7179b3` (PR #183, backend coverage reporting).
+Its post-merge CI run
+[#46357194708](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/46357194708)
+passed all five jobs: backend tests and production-container smoke tests,
+MySQL 8.4 migrations and MySQL-backed production-container smoke tests,
+the pinned dependency audit, and the critical and baseline Ruff checks. Recent security and developer-experience updates
 also include sanitized operational failure logging (PR #172), local audit
 database ignore rules (PR #173), a Content Security Policy with externalized
 console assets (PR #175 and #176), and the local Compose workflow (PR #177).
