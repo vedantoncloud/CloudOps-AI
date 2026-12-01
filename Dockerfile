@@ -11,8 +11,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY backend/requirements.txt /app/requirements.txt
+# Remove package-installation tooling after dependency installation; it is not needed at runtime.
 RUN python -m pip install --no-cache-dir --requirement /app/requirements.txt \
-    # Keep package-installation tooling out of the production runtime image. \
     && python -m pip uninstall --yes setuptools pip \
     && python -c "import importlib.util; assert importlib.util.find_spec('pip') is None; assert importlib.util.find_spec('setuptools') is None" \
     && groupadd --system cloudops \
