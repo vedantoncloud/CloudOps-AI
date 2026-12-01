@@ -11,8 +11,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY backend/requirements.txt /app/requirements.txt
-# Remove package-installation tooling after dependency installation; it is not needed at runtime.
-RUN python -m pip install --no-cache-dir --requirement /app/requirements.txt \
+# Apply the available Debian security update for the runtime zstd library.
+RUN apt-get update \
+    && apt-get install --no-install-recommends --only-upgrade --yes libzstd1 \
+    && rm -rf /var/lib/apt/lists/* \
+    # Remove package-installation tooling after dependency installation; it is not needed at runtime.
+    && python -m pip install --no-cache-dir --requirement /app/requirements.txt \
     && python -m pip uninstall --yes setuptools pip \
     && python -c "import importlib.util; assert importlib.util.find_spec('pip') is None; assert importlib.util.find_spec('setuptools') is None" \
     && groupadd --system cloudops \
