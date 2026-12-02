@@ -37,7 +37,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Build production container image
-        run: docker build --tag cloudops-ai:ci .
+        run: docker build --pull --tag cloudops-ai:ci .
       - name: Scan production container image (report-only)
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -220,7 +220,7 @@ jobs:
         run: alembic -c backend/alembic.ini upgrade head
 
       - name: Build production image for MySQL-backed smoke test
-        run: docker build --tag cloudops-ai:mysql-ci .
+        run: docker build --pull --tag cloudops-ai:mysql-ci .
 
       - name: Smoke test production container against MySQL 8.4
         env:
