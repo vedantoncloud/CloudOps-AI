@@ -1,6 +1,21 @@
 # CloudOps AI Roadmap
 
-**Repository audit:** 2026-11-22, final V1 audit against `main` after PR #150. This roadmap contains **7 open or partially complete delivery outcomes**; completed items are labeled as such. The latest `main` commit, `6e3d471`, passed all three jobs in post-merge CI run [#45021912420](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/45021912420): backend tests, MySQL 8.4 migration and production-container smoke tests, and pinned dependency audit. PR #150 reconciles the verified CI state, SQL-backed shared rate-limit behavior, and sanitized unhandled-error/request-ID contract in the project documentation. MySQL integration coverage includes independent-process writes, tenant-scoped reads across two API workers, and Action Plan/GitOps persistence after restarting a worker process. These checks validate CI behavior; they are not evidence of a live AWS production rollout, a live multi-replica deployment, or a MySQL restore rehearsal.
+**Repository audit:** 2026-12-02, verified against `main` after PR #191.
+This roadmap contains **7 open or partially complete delivery outcomes**;
+completed items are labeled as such. The latest `main` commit,
+`6d3cf5e`, passed all five jobs in post-merge CI run
+[#46809980522](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/46809980522):
+backend tests and production-container smoke tests, MySQL 8.4 migrations and
+MySQL-backed production-container smoke tests, the pinned dependency audit,
+and the critical and baseline Ruff checks. Recent container-security changes
+remove Python build tooling from the runtime image (PR #189), apply the
+available Debian zstd security update (PR #190), and ensure CI builds pull
+fresh base images (PR #191). The weekly report-only Trivy scan remains
+scheduled separately. MySQL integration coverage includes independent-process
+writes, tenant-scoped reads across two API workers, and Action Plan/GitOps
+persistence after restarting a worker process. These checks validate CI
+behavior; they are not evidence of a live AWS production rollout, a live
+multi-replica deployment, or a MySQL restore rehearsal.
 
 **Reliability update:** 2026-11-20. PR #142 removes shared-rate-limit interference from the MySQL two-worker test's startup readiness checks by probing worker TCP readiness instead of repeatedly calling the rate-limited HTTP `/health` endpoint. The fix is test-harness-only; PR-level and post-merge main checks for backend tests, MySQL migrations, and dependency audit all pass. This does not change production rate-limiting behavior or establish a live multi-replica deployment.
 
