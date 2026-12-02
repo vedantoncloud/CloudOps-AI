@@ -49,22 +49,23 @@ python -m pytest backend/tests
 
 ## Project Status
 
-**Portfolio milestone — 28 November 2026.** The current `main` branch
+**Portfolio milestone — 2 December 2026.** The current `main` branch
 includes the authenticated FastAPI operations console at `/console` for
-EC2/S3 inventory, resource governance, pending approvals, and actor-scoped
-autonomous run history. In development auth mode it connects without a token;
-in token mode, enter a bearer token in the console. The token is held in page
-memory and cleared when the page closes.
+EC2/S3/EBS/RDS inventory, resource governance, pending approvals, and
+actor-scoped autonomous run history. In development auth mode it connects
+without a token; in token mode, enter a bearer token in the console. The token
+is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `b7179b3` (PR #183, backend coverage reporting).
-Its post-merge CI run
-[#46357194708](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/46357194708)
+The verified `main` commit is `6d3cf5e` (PR #191, fresh base-image pulls in
+container CI builds). Its post-merge CI run
+[#46809980522](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/46809980522)
 passed all five jobs: backend tests and production-container smoke tests,
 MySQL 8.4 migrations and MySQL-backed production-container smoke tests,
-the pinned dependency audit, and the critical and baseline Ruff checks. Recent security and developer-experience updates
-also include sanitized operational failure logging (PR #172), local audit
-database ignore rules (PR #173), a Content Security Policy with externalized
-console assets (PR #175 and #176), and the local Compose workflow (PR #177).
+the pinned dependency audit, and the critical and baseline Ruff checks.
+Recent security improvements also remove Python build tooling from the runtime
+image (PR #189), apply the available Debian zstd security update (PR #190),
+and pull fresh base images during both production-container CI builds (PR #191).
+The weekly report-only Trivy scan is retained as a separate scheduled workflow.
 These are CI integration checks, not evidence of a live multi-replica
 deployment or a MySQL backup/restore rehearsal.
 
