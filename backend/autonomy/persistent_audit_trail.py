@@ -73,6 +73,12 @@ class PersistentAuditTrail(AuditTrail):
                     "CREATE INDEX IF NOT EXISTS ix_audit_events_tenant_sequence "
                     "ON audit_events (tenant_id, sequence)"
                 )
+                connection.execute(
+                    """CREATE TABLE IF NOT EXISTS lifecycle_action_claims (
+                        action_id TEXT PRIMARY KEY, scope TEXT NOT NULL,
+                        fingerprint TEXT NOT NULL, created_at TEXT NOT NULL
+                    )"""
+                )
 
     def _validate_shared_schema(self) -> None:
         assert self._engine is not None
@@ -217,6 +223,64 @@ class PersistentAuditTrail(AuditTrail):
         value = event.details.get("tenant_id")
         return value if isinstance(value, str) else None
 
+    def claim_lifecycle_action(self, action_id: str, scope: str, fingerprint: str) -> str | None:
+        """Atomically reserve an action ID for one tenant scope and payload."""
+        from datetime import datetime, timezone
+
+        values = {"action_id": action_id, "scope": scope, "fingerprint": fingerprint,
+                  "created_at": datetime.now(timezone.utc).isoformat()}
+        if self._engine is not None:
+            dialect = self._engine.dialect.name
+            if dialect == "mysql":
+                with self._engine.begin() as connection:
+                    connection.execute(text(
+                        "INSERT INTO lifecycle_action_claims "
+                        "(action_id, scope, fingerprint, created_at) "
+                        "VALUES (:action_id, :scope, :fingerprint, :created_at) "
+                        "ON DUPLICATE KEY UPDATE action_id = action_id"
+                    ), values)
+                    row = connection.execute(text(
+                        "SELECT scope, fingerprint FROM lifecycle_action_claims "
+                        "WHERE action_id = :action_id"
+                    ), {"action_id": action_id}).mappings().one()
+            elif dialect == "sqlite":
+                with self._engine.connect() as connection:
+                    connection.exec_driver_sql("BEGIN IMMEDIATE")
+                    try:
+                        connection.execute(text(
+                            "INSERT INTO lifecycle_action_claims "
+                            "(action_id, scope, fingerprint, created_at) "
+                            "VALUES (:action_id, :scope, :fingerprint, :created_at) "
+                            "ON CONFLICT(action_id) DO NOTHING"
+                        ), values)
+                        row = connection.execute(text(
+                            "SELECT scope, fingerprint FROM lifecycle_action_claims "
+                            "WHERE action_id = :action_id"
+                        ), {"action_id": action_id}).mappings().one()
+                        connection.commit()
+                    except Exception:
+                        connection.rollback()
+                        raise
+            else:
+                raise ValueError(f"Unsupported lifecycle claim dialect: {dialect}")
+        else:
+            with observed_sqlite_connection(self._connect, "lifecycle_action_claims") as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(
+                    "INSERT OR IGNORE INTO lifecycle_action_claims "
+                    "(action_id, scope, fingerprint, created_at) VALUES (?, ?, ?, ?)",
+                    (action_id, scope, fingerprint, values["created_at"]),
+                )
+                row = connection.execute(
+                    "SELECT scope, fingerprint FROM lifecycle_action_claims WHERE action_id = ?",
+                    (action_id,),
+                ).fetchone()
+        if row["scope"] != scope:
+            return "scope"
+        if row["fingerprint"] != fingerprint:
+            return "fingerprint"
+        return None
+
     def get_events(
         self,
         action_id: str | None = None,
@@ -348,6 +412,7 @@ class PersistentAuditTrail(AuditTrail):
                         )
                     ).one()
                     connection.execute(text("DELETE FROM audit_events"))
+                    connection.execute(text("DELETE FROM lifecycle_action_claims"))
                     connection.execute(
                         text(
                             "UPDATE audit_chain_state SET last_sequence = 0, "
@@ -360,6 +425,7 @@ class PersistentAuditTrail(AuditTrail):
                     connection.exec_driver_sql("BEGIN IMMEDIATE")
                     try:
                         connection.execute(text("DELETE FROM audit_events"))
+                        connection.execute(text("DELETE FROM lifecycle_action_claims"))
                         connection.execute(
                             text(
                                 "UPDATE audit_chain_state SET last_sequence = 0, "
@@ -375,6 +441,7 @@ class PersistentAuditTrail(AuditTrail):
 
         with self._lock, observed_sqlite_connection(self._connect, "audit_events") as connection:
             connection.execute("DELETE FROM audit_events")
+            connection.execute("DELETE FROM lifecycle_action_claims")
             connection.execute("DELETE FROM sqlite_sequence WHERE name = 'audit_events'")
 
     def close(self) -> None:
