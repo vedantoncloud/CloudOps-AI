@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from pathlib import Path
@@ -40,10 +42,50 @@ from autonomy.persistent_audit_reconciliation_api import DEFAULT_DB_PATH
 error_logger = logging.getLogger("cloudops.errors")
 
 
+def _close_database_resources(application: FastAPI) -> None:
+    """Dispose process-owned SQL engines when this ASGI worker shuts down."""
+    resources = (audit_trail, action_plan_store, gitops_registry)
+    for resource in resources:
+        try:
+            resource.close()
+        except Exception as exc:
+            # Do not log exception messages: database errors can contain connection data.
+            error_logger.warning(
+                "Database resource cleanup failed (%s)", type(exc).__name__
+            )
+
+    # Starlette wraps user middleware around the router. Walk that chain so
+    # shared SQL rate-limit engines are disposed alongside the stores above.
+    layer = application.middleware_stack
+    visited: set[int] = set()
+    while layer is not None and id(layer) not in visited:
+        visited.add(id(layer))
+        limiter = getattr(layer, "limiter", None)
+        close = getattr(limiter, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception as exc:
+                error_logger.warning(
+                    "Rate-limit resource cleanup failed (%s)", type(exc).__name__
+                )
+        layer = getattr(layer, "app", None)
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """Own database engine lifetimes for this worker process."""
+    try:
+        yield
+    finally:
+        _close_database_resources(application)
+
+
 app = FastAPI(
     title="CloudOps AI",
     description="AI-powered Cloud Operations Platform",
     version="0.1.0",
+    lifespan=lifespan,
 )
 app.add_middleware(RequestSizeLimitMiddleware)
 app.add_middleware(ResponseSizeLimitMiddleware)
