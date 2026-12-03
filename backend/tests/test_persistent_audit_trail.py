@@ -117,3 +117,42 @@ def test_existing_sqlite_audit_database_adds_tenant_scope_and_backfills(tmp_path
         assert trail.get_events(tenant_id="other-tenant", tenant_scoped=True) == []
     finally:
         trail.close()
+
+
+
+def test_execution_claim_survives_reopening_database(tmp_path):
+    database = tmp_path / "execution-claims.db"
+    first = PersistentAuditTrail(database)
+    assert first.claim_action_execution("action-1") is True
+
+    reopened = PersistentAuditTrail(database)
+    assert reopened.claim_action_execution("action-1") is False
+    assert reopened.claim_action_execution("action-2") is True
+
+
+def test_independent_audit_trails_atomically_claim_same_action(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    database = tmp_path / "concurrent-execution-claims.db"
+    trails = [PersistentAuditTrail(database), PersistentAuditTrail(database)]
+    barrier = Barrier(3)
+
+    def claim(trail):
+        barrier.wait(timeout=5)
+        return trail.claim_action_execution("shared-action")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(claim, trail) for trail in trails]
+        barrier.wait(timeout=5)
+        results = [future.result(timeout=5) for future in futures]
+
+    assert sorted(results) == [False, True]
+
+
+def test_audit_clear_does_not_release_execution_claims(tmp_path):
+    trail = PersistentAuditTrail(tmp_path / "clear-claims.db")
+    assert trail.claim_action_execution("action-1") is True
+    trail.clear()
+
+    assert trail.claim_action_execution("action-1") is False

@@ -354,3 +354,90 @@ def test_completed_action_cannot_be_executed_again():
     assert second.safety.decision is ExecutionSafetyDecision.DENY
     assert second.evidence["duplicate_execution_blocked"] is True
     assert len(executor.calls) == 1
+
+
+
+def test_persistent_claim_store_blocks_duplicate_across_bridges():
+    claimed = set()
+    store_lock = Lock()
+
+    def claim(action_id):
+        with store_lock:
+            if action_id in claimed:
+                return False
+            claimed.add(action_id)
+            return True
+
+    executor = FakeExecutor()
+    first_bridge = ApprovalExecutionBridge(
+        executor=executor,
+        execution_claim_store=claim,
+    )
+    second_bridge = ApprovalExecutionBridge(
+        executor=executor,
+        execution_claim_store=claim,
+    )
+    action = Action()
+
+    first = first_bridge.execute(action, dry_run=True)
+    second = second_bridge.execute(action, dry_run=True)
+
+    assert first.executed is True
+    assert first.evidence["execution_claim_persistence"] == "durable"
+    assert second.executed is False
+    assert second.evidence["duplicate_execution_blocked"] is True
+    assert len(executor.calls) == 1
+
+
+def test_persistent_claim_is_not_released_after_executor_exception():
+    claimed = set()
+
+    def claim(action_id):
+        if action_id in claimed:
+            return False
+        claimed.add(action_id)
+        return True
+
+    class FailingExecutor:
+        def execute(self, action, *, dry_run=True):
+            raise RuntimeError("ambiguous executor failure")
+
+    action = Action()
+    first = ApprovalExecutionBridge(
+        executor=FailingExecutor(),
+        execution_claim_store=claim,
+    )
+    second = ApprovalExecutionBridge(
+        executor=FakeExecutor(),
+        execution_claim_store=claim,
+    )
+
+    try:
+        first.execute(action, dry_run=True)
+        assert False, "Expected executor exception"
+    except RuntimeError:
+        pass
+
+    retry = second.execute(action, dry_run=True)
+    assert retry.executed is False
+    assert retry.evidence["duplicate_execution_blocked"] is True
+
+
+def test_persistent_claim_store_failure_prevents_executor_invocation():
+    executor = FakeExecutor()
+
+    def unavailable(_action_id):
+        raise RuntimeError("claim store unavailable")
+
+    bridge = ApprovalExecutionBridge(
+        executor=executor,
+        execution_claim_store=unavailable,
+    )
+
+    try:
+        bridge.execute(Action(), dry_run=True)
+        assert False, "Expected claim store exception"
+    except RuntimeError:
+        pass
+
+    assert executor.calls == []

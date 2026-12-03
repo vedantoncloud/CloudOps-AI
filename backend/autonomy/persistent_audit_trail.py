@@ -79,6 +79,13 @@ class PersistentAuditTrail(AuditTrail):
                         fingerprint TEXT NOT NULL, created_at TEXT NOT NULL
                     )"""
                 )
+                connection.execute(
+                    """CREATE TABLE IF NOT EXISTS action_execution_claims (
+                        action_id TEXT PRIMARY KEY,
+                        claim_token TEXT NOT NULL,
+                        claimed_at TEXT NOT NULL
+                    )"""
+                )
 
     def _validate_shared_schema(self) -> None:
         assert self._engine is not None
@@ -88,6 +95,12 @@ class PersistentAuditTrail(AuditTrail):
                     text(
                         "SELECT sequence, event_json, event_hash, tenant_id "
                         "FROM audit_events LIMIT 0"
+                    )
+                )
+                connection.execute(
+                    text(
+                        "SELECT action_id, claim_token, claimed_at "
+                        "FROM action_execution_claims LIMIT 0"
                     )
                 )
                 state = connection.execute(
@@ -280,6 +293,83 @@ class PersistentAuditTrail(AuditTrail):
         if row["fingerprint"] != fingerprint:
             return "fingerprint"
         return None
+
+    def claim_action_execution(self, action_id: str) -> bool:
+        """Atomically claim executor invocation; claims never expire or auto-release."""
+        from datetime import datetime, timezone
+        from uuid import uuid4
+
+        normalized_id = str(action_id).strip()
+        if not normalized_id:
+            raise ValueError("action_id cannot be empty")
+        values = {
+            "action_id": normalized_id,
+            "claim_token": uuid4().hex,
+            "claimed_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+        if self._engine is not None:
+            dialect = self._engine.dialect.name
+            if dialect == "mysql":
+                with self._engine.begin() as connection:
+                    connection.execute(
+                        text(
+                            "INSERT INTO action_execution_claims "
+                            "(action_id, claim_token, claimed_at) "
+                            "VALUES (:action_id, :claim_token, :claimed_at) "
+                            "ON DUPLICATE KEY UPDATE action_id = action_id"
+                        ),
+                        values,
+                    )
+                    row = connection.execute(
+                        text(
+                            "SELECT claim_token FROM action_execution_claims "
+                            "WHERE action_id = :action_id"
+                        ),
+                        {"action_id": normalized_id},
+                    ).mappings().one()
+            elif dialect == "sqlite":
+                with self._engine.connect() as connection:
+                    connection.exec_driver_sql("BEGIN IMMEDIATE")
+                    try:
+                        connection.execute(
+                            text(
+                                "INSERT INTO action_execution_claims "
+                                "(action_id, claim_token, claimed_at) "
+                                "VALUES (:action_id, :claim_token, :claimed_at) "
+                                "ON CONFLICT(action_id) DO NOTHING"
+                            ),
+                            values,
+                        )
+                        row = connection.execute(
+                            text(
+                                "SELECT claim_token FROM action_execution_claims "
+                                "WHERE action_id = :action_id"
+                            ),
+                            {"action_id": normalized_id},
+                        ).mappings().one()
+                        connection.commit()
+                    except Exception:
+                        connection.rollback()
+                        raise
+            else:
+                raise ValueError(f"Unsupported execution claim dialect: {dialect}")
+        else:
+            with observed_sqlite_connection(
+                self._connect, "action_execution_claims"
+            ) as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(
+                    "INSERT OR IGNORE INTO action_execution_claims "
+                    "(action_id, claim_token, claimed_at) VALUES (?, ?, ?)",
+                    (normalized_id, values["claim_token"], values["claimed_at"]),
+                )
+                row = connection.execute(
+                    "SELECT claim_token FROM action_execution_claims WHERE action_id = ?",
+                    (normalized_id,),
+                ).fetchone()
+
+        return row["claim_token"] == values["claim_token"]
 
     def get_events(
         self,
