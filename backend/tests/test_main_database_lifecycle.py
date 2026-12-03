@@ -1,6 +1,5 @@
+import asyncio
 from types import SimpleNamespace
-
-import pytest
 
 import main
 
@@ -19,8 +18,7 @@ class MiddlewareLayer:
         self.limiter = limiter
 
 
-@pytest.mark.asyncio
-async def test_lifespan_closes_process_database_resources_and_shared_limiters(monkeypatch):
+def test_lifespan_closes_process_database_resources_and_shared_limiters(monkeypatch):
     audit = CloseCounter()
     plans = CloseCounter()
     gitops = CloseCounter()
@@ -36,14 +34,15 @@ async def test_lifespan_closes_process_database_resources_and_shared_limiters(mo
     )
     application = SimpleNamespace(middleware_stack=stack)
 
-    async with main.lifespan(application):
-        assert (audit.calls, plans.calls, gitops.calls, limiter.calls) == (0, 0, 0, 0)
+    async def exercise_lifespan():
+        async with main.lifespan(application):
+            assert (audit.calls, plans.calls, gitops.calls, limiter.calls) == (0, 0, 0, 0)
 
+    asyncio.run(exercise_lifespan())
     assert (audit.calls, plans.calls, gitops.calls, limiter.calls) == (1, 1, 1, 1)
 
 
-@pytest.mark.asyncio
-async def test_lifespan_cleanup_continues_after_a_resource_close_failure(monkeypatch):
+def test_lifespan_cleanup_continues_after_a_resource_close_failure(monkeypatch):
     class BrokenResource:
         def close(self):
             raise RuntimeError("sensitive connection details")
@@ -56,8 +55,10 @@ async def test_lifespan_cleanup_continues_after_a_resource_close_failure(monkeyp
 
     application = SimpleNamespace(middleware_stack=MiddlewareLayer())
 
-    async with main.lifespan(application):
-        pass
+    async def exercise_lifespan():
+        async with main.lifespan(application):
+            pass
 
+    asyncio.run(exercise_lifespan())
     assert plans.calls == 1
     assert gitops.calls == 1
