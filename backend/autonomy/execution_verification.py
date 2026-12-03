@@ -385,3 +385,7 @@ class ExecutionVerificationBridge:
             raise ValueError(
                 "Execution result does not match the action being verified."
             )
+        if execution_result.status != ActionStatus.EXECUTING:
+            raise ValueError(
+                "Execution result must represent an executing action."
+            )
