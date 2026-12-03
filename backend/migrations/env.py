@@ -40,15 +40,38 @@ def run_migrations_online() -> None:
         poolclass=pool.NullPool,
         future=True,
     )
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            compare_type=True,
-        )
-        with context.begin_transaction():
-            context.run_migrations()
-    connectable.dispose()
+    try:
+        with connectable.connect() as connection:
+            migration_lock_acquired = False
+            if connection.dialect.name == "mysql":
+                # Several API/test workers may bootstrap the same shared database
+                # concurrently. MySQL DDL is not transactional, so serialize
+                # Alembic runners on the same connection before reading the
+                # current revision and applying migrations.
+                lock_result = connection.exec_driver_sql(
+                    "SELECT GET_LOCK('cloudops_alembic_migrations', 60)"
+                ).scalar_one()
+                if lock_result != 1:
+                    raise RuntimeError(
+                        "Could not acquire the shared MySQL migration lock"
+                    )
+                migration_lock_acquired = True
+
+            try:
+                context.configure(
+                    connection=connection,
+                    target_metadata=target_metadata,
+                    compare_type=True,
+                )
+                with context.begin_transaction():
+                    context.run_migrations()
+            finally:
+                if migration_lock_acquired:
+                    connection.exec_driver_sql(
+                        "SELECT RELEASE_LOCK('cloudops_alembic_migrations')"
+                    )
+    finally:
+        connectable.dispose()
 
 
 if context.is_offline_mode():
