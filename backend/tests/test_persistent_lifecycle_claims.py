@@ -25,9 +25,13 @@ def test_legacy_sqlite_claim_is_atomic_across_connections(tmp_path):
                 lambda args: claim(*args),
                 [(first, "tenant-a"), (second, "tenant-b")],
             ))
-        assert sorted(result or "claimed" for result in results) == ["claimed", "scope"]
-        assert first.claim_lifecycle_action("same-action", "tenant-a", "a" * 64) is None
-        assert first.claim_lifecycle_action("same-action", "tenant-a", "b" * 64) == "fingerprint"
+        claims = dict(zip(("tenant-a", "tenant-b"), results, strict=True))
+        winner = next(scope for scope, result in claims.items() if result is None)
+        loser = "tenant-b" if winner == "tenant-a" else "tenant-a"
+        assert claims[loser] == "scope"
+        assert first.claim_lifecycle_action("same-action", winner, "a" * 64) is None
+        assert first.claim_lifecycle_action("same-action", loser, "a" * 64) == "scope"
+        assert first.claim_lifecycle_action("same-action", winner, "b" * 64) == "fingerprint"
     finally:
         first.close()
         second.close()
