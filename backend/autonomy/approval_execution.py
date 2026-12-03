@@ -67,6 +67,9 @@ class ApprovalExecutionBridge:
         self._executor = executor
         self._executor_factory = executor_factory
         self._approvals: dict[str, ApprovalRecord] = {}
+        # Process-local at-most-once claims prevent duplicate executor calls
+        # for the same action ID, including concurrent requests.
+        self._execution_claims: set[str] = set()
         self._lock = RLock()
 
     def submit(self, action: ActionPlan) -> ApprovalRecord:
@@ -216,6 +219,31 @@ class ApprovalExecutionBridge:
                 evidence=evidence,
             )
 
+        # Claim the action atomically immediately before invoking the executor.
+        # Keep the claim after executor errors: an exception may happen after an
+        # external side effect, so retrying could duplicate that side effect.
+        with self._lock:
+            if action_id in self._execution_claims:
+                duplicate_safety = self.safety_gate.evaluate(
+                    action,
+                    decision=decision,
+                    blast_radius=blast_radius,
+                    idempotency_key=idempotency_key,
+                    idempotency_seen=True,
+                    approved=explicit_approval,
+                    dry_run=dry_run,
+                )
+                evidence["duplicate_execution_blocked"] = True
+                evidence["execution_claimed"] = True
+                return ApprovalExecutionResult(
+                    action_id=action_id,
+                    approval=approval,
+                    safety=duplicate_safety,
+                    executed=False,
+                    evidence=evidence,
+                )
+            self._execution_claims.add(action_id)
+
         approved_action = action
         if not dry_run and getattr(action, "status", None) is not ActionStatus.APPROVED:
             approved_action = replace(action, status=ActionStatus.APPROVED)
@@ -226,6 +254,7 @@ class ApprovalExecutionBridge:
         )
 
         evidence["executor_invoked"] = True
+        evidence["execution_claimed"] = True
         return ApprovalExecutionResult(
             action_id=action_id,
             approval=approval,
@@ -242,6 +271,7 @@ class ApprovalExecutionBridge:
     def clear(self) -> None:
         with self._lock:
             self._approvals.clear()
+            self._execution_claims.clear()
 
     def _get_executor(self) -> Any:
         if self._executor is not None:
