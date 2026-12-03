@@ -1,5 +1,7 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import Enum
+from threading import Barrier, Event, Lock
 
 from autonomy.action_models import ActionStatus
 from autonomy.approval_execution import (
@@ -292,3 +294,63 @@ def test_clear_removes_approval_records():
     bridge.clear()
 
     assert bridge.get("act-1") is None
+
+
+
+class BlockingExecutor:
+    def __init__(self):
+        self.calls = 0
+        self.entered = Event()
+        self.release = Event()
+        self.lock = Lock()
+
+    def execute(self, action, *, dry_run=True):
+        with self.lock:
+            self.calls += 1
+        self.entered.set()
+        assert self.release.wait(timeout=5)
+        return {
+            "action_id": action.action_id,
+            "executed": True,
+            "dry_run": dry_run,
+        }
+
+
+def test_concurrent_duplicate_action_is_claimed_only_once():
+    executor = BlockingExecutor()
+    bridge = ApprovalExecutionBridge(executor=executor)
+    action = Action()
+    start = Barrier(3)
+
+    def execute_action():
+        start.wait(timeout=5)
+        return bridge.execute(action, dry_run=True)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(execute_action)
+        second = pool.submit(execute_action)
+        start.wait(timeout=5)
+        assert executor.entered.wait(timeout=5)
+        executor.release.set()
+        results = [first.result(timeout=5), second.result(timeout=5)]
+
+    assert executor.calls == 1
+    assert sum(result.executed for result in results) == 1
+    duplicate = next(result for result in results if not result.executed)
+    assert duplicate.safety.decision is ExecutionSafetyDecision.DENY
+    assert duplicate.evidence["duplicate_execution_blocked"] is True
+
+
+def test_completed_action_cannot_be_executed_again():
+    executor = FakeExecutor()
+    bridge = ApprovalExecutionBridge(executor=executor)
+    action = Action()
+
+    first = bridge.execute(action, dry_run=True)
+    second = bridge.execute(action, dry_run=True)
+
+    assert first.executed is True
+    assert second.executed is False
+    assert second.safety.decision is ExecutionSafetyDecision.DENY
+    assert second.evidence["duplicate_execution_blocked"] is True
+    assert len(executor.calls) == 1
