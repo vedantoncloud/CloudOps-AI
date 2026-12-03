@@ -1,13 +1,14 @@
 """Persist executor invocation claims across workers and process restarts.
 
-Revision ID: 0009_durable_action_execution_claims
+Revision ID: 0009_exec_claims
 Revises: 0008_lifecycle_action_claims
 """
 
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0009_durable_action_execution_claims"
+# Keep revision identifiers within Alembic's default version_num column width.
+revision = "0009_exec_claims"
 down_revision = "0008_lifecycle_action_claims"
 branch_labels = None
 depends_on = None
