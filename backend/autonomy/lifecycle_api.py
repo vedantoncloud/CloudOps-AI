@@ -52,6 +52,21 @@ def _scope(request: Request, actor: str) -> str:
     return request.state.tenant_id if getattr(request.state, "tenant_scoped", False) else actor
 
 
+def _persist_action_claim(action_id: str, scope: str, fingerprint: str) -> None:
+    """Enforce lifecycle ownership in durable storage when available."""
+    claim_store = getattr(orchestrator.audit_trail, "claim_lifecycle_action", None)
+    if not callable(claim_store):
+        return
+    conflict = claim_store(action_id, scope, fingerprint)
+    if conflict == "scope":
+        raise HTTPException(status_code=404, detail="Lifecycle action not found")
+    if conflict == "fingerprint":
+        raise HTTPException(
+            status_code=409,
+            detail="Lifecycle action details do not match the originally submitted action",
+        )
+
+
 def _claim_action(
     action_id: str,
     scope: str,
@@ -110,6 +125,8 @@ def _claim_action(
                         detail="Lifecycle action details do not match the originally submitted action",
                     )
 
+            if fingerprint is not None:
+                _persist_action_claim(action_id, scope, fingerprint)
             _action_owners[action_id] = scope
             if fingerprint is not None:
                 _action_fingerprints[action_id] = fingerprint
@@ -117,6 +134,8 @@ def _claim_action(
 
         if not create:
             raise HTTPException(status_code=404, detail="Lifecycle action not found")
+        if fingerprint is not None:
+            _persist_action_claim(action_id, scope, fingerprint)
         _action_owners[action_id] = scope
         if fingerprint is not None:
             _action_fingerprints[action_id] = fingerprint
