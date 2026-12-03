@@ -59,6 +59,7 @@ class ApprovalExecutionBridge:
         safety_gate: ExecutionSafetyGate | None = None,
         executor: Any | None = None,
         executor_factory: Callable[[], Any] | None = None,
+        execution_claim_store: Callable[[str], bool] | None = None,
     ) -> None:
         if executor is not None and executor_factory is not None:
             raise ValueError("Provide executor or executor_factory, not both.")
@@ -66,9 +67,10 @@ class ApprovalExecutionBridge:
         self.safety_gate = safety_gate or ExecutionSafetyGate()
         self._executor = executor
         self._executor_factory = executor_factory
+        self._execution_claim_store = execution_claim_store
         self._approvals: dict[str, ApprovalRecord] = {}
-        # Process-local at-most-once claims prevent duplicate executor calls
-        # for the same action ID, including concurrent requests.
+        # The persistent store provides cross-process/restart protection when
+        # configured; this set remains the compatibility fallback.
         self._execution_claims: set[str] = set()
         self._lock = RLock()
 
@@ -223,7 +225,16 @@ class ApprovalExecutionBridge:
         # Keep the claim after executor errors: an exception may happen after an
         # external side effect, so retrying could duplicate that side effect.
         with self._lock:
-            if action_id in self._execution_claims:
+            if self._execution_claim_store is not None:
+                # A configured durable store must fail closed: exceptions are
+                # allowed to propagate before the executor can be invoked.
+                claimed = self._execution_claim_store(action_id)
+            else:
+                claimed = action_id not in self._execution_claims
+                if claimed:
+                    self._execution_claims.add(action_id)
+
+            if not claimed:
                 duplicate_safety = self.safety_gate.evaluate(
                     action,
                     decision=decision,
@@ -235,6 +246,9 @@ class ApprovalExecutionBridge:
                 )
                 evidence["duplicate_execution_blocked"] = True
                 evidence["execution_claimed"] = True
+                evidence["execution_claim_persistence"] = (
+                    "durable" if self._execution_claim_store is not None else "process_local"
+                )
                 return ApprovalExecutionResult(
                     action_id=action_id,
                     approval=approval,
@@ -242,7 +256,6 @@ class ApprovalExecutionBridge:
                     executed=False,
                     evidence=evidence,
                 )
-            self._execution_claims.add(action_id)
 
         approved_action = action
         if not dry_run and getattr(action, "status", None) is not ActionStatus.APPROVED:
@@ -255,6 +268,9 @@ class ApprovalExecutionBridge:
 
         evidence["executor_invoked"] = True
         evidence["execution_claimed"] = True
+        evidence["execution_claim_persistence"] = (
+            "durable" if self._execution_claim_store is not None else "process_local"
+        )
         return ApprovalExecutionResult(
             action_id=action_id,
             approval=approval,

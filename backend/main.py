@@ -192,6 +192,7 @@ def _shared_database_ready(database_url: str) -> bool:
                 "WHERE singleton_id = 1",
                 "SELECT singleton_id, last_sequence, last_hash FROM audit_chain_state "
                 "WHERE singleton_id = 1",
+                "SELECT action_id, claim_token, claimed_at FROM action_execution_claims LIMIT 0",
             )
             for statement in required_queries:
                 result = connection.execute(text(statement))

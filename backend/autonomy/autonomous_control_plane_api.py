@@ -11,7 +11,10 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
 from autonomy.action_models import ActionPlan, ActionStatus, ActionTarget, RiskLevel
+from autonomy.audit_api import audit_trail
+from autonomy.approval_execution import ApprovalExecutionBridge
 from autonomy.autonomous_control_plane import AutonomousControlPlane
+from autonomy.autonomous_lifecycle import AutonomousLifecycleOrchestrator
 from autonomy.provider import CloudProvider
 
 
@@ -20,7 +23,14 @@ router = APIRouter(
     tags=["autonomous-control-plane"],
 )
 
-control_plane = AutonomousControlPlane()
+control_plane = AutonomousControlPlane(
+    lifecycle=AutonomousLifecycleOrchestrator(
+        audit_trail=audit_trail,
+        approval_bridge=ApprovalExecutionBridge(
+            execution_claim_store=audit_trail.claim_action_execution,
+        ),
+    )
+)
 
 
 class ReadOnlyAPIProvider(CloudProvider):
