@@ -200,6 +200,7 @@ jobs:
           --health-retries=10
     env:
       CLOUDOPS_MYSQL_TEST_URL: mysql+pymysql://cloudops:cloudops@127.0.0.1:3306/cloudops_test
+      CLOUDOPS_MYSQL_MIGRATION_TEST_URL: mysql+pymysql://cloudops:cloudops@127.0.0.1:3306/cloudops_migration_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -211,6 +212,8 @@ jobs:
             backend/requirements-dev.txt
       - name: Install backend dependencies
         run: python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+      - name: Create isolated MySQL migration-test database
+        run: mysql --host=127.0.0.1 --port=3306 --user=root --password=root --execute="CREATE DATABASE cloudops_migration_test CHARACTER SET utf8mb4 COLLATE utf8mb4_bin; GRANT ALL PRIVILEGES ON cloudops_migration_test.* TO 'cloudops'@'%'; FLUSH PRIVILEGES;"
       - name: Upgrade and downgrade shared schema on MySQL 8.4
         run: python -m pytest backend/tests/test_shared_persistence_migrations_mysql.py backend/tests/test_persistent_audit_idempotency_mysql.py backend/tests/test_persistent_audit_trail_mysql.py backend/tests/test_action_plan_store_mysql.py backend/tests/test_action_plan_api_multiprocess_mysql.py backend/tests/test_gitops_registry_mysql.py backend/tests/test_atomic_lifecycle_audit_mysql.py backend/tests/test_shared_database_readiness_mysql.py backend/tests/test_atomic_idempotent_audit_mysql.py backend/tests/test_legacy_persistence_import_mysql.py backend/tests/test_shared_rate_limit_api_multiprocess_mysql.py -q
 

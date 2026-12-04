@@ -9,9 +9,9 @@ from alembic.config import Config
 from sqlalchemy import create_engine, inspect, text
 
 
-@pytest.mark.skipif(not os.environ.get("CLOUDOPS_MYSQL_TEST_URL"), reason="MySQL CI service is not configured")
+@pytest.mark.skipif(not os.environ.get("CLOUDOPS_MYSQL_MIGRATION_TEST_URL"), reason="MySQL CI service is not configured")
 def test_shared_persistence_schema_upgrades_and_downgrades_on_mysql():
-    url = os.environ["CLOUDOPS_MYSQL_TEST_URL"]
+    url = os.environ["CLOUDOPS_MYSQL_MIGRATION_TEST_URL"]
     config = Config("backend/alembic.ini")
     config.set_section_option("alembic", "sqlalchemy.url", url.replace("%", "%%"))
     os.environ["CLOUDOPS_DATABASE_URL"] = url
