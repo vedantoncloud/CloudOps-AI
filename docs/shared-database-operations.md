@@ -66,9 +66,11 @@ alembic -c backend/alembic.ini upgrade head
 
 The migration environment refuses to run unless `CLOUDOPS_DATABASE_URL` is
 explicitly set. `upgrade head` applies the complete migration chain (currently
-revisions 0001 through 0007), including the shared rate-limit counter table.
-Use a fresh, dedicated target database for the legacy import. Do not point this
-procedure at a database that already contains application records.
+revisions `0001` through `0009`, with Alembic head
+`0009_exec_claims`), including the shared rate-limit counter table and
+durable action-execution claims. Use a fresh, dedicated target database for
+the legacy import. Do not point this procedure at a database that already
+contains application records.
 
 ## 2. Run the read-only legacy preflight
 
@@ -133,7 +135,7 @@ settings. Start one replica first and check:
   dependencies; it must report ready before routing traffic.
 - Confirm expected audit, action-plan, and GitOps records through their
   authenticated application interfaces.
-- Confirm the same database URL is configured on every replica.
+- Confirm the same database URL is configured on every API replica.
 
 The application checks required shared tables at readiness. If the shared
 database or required schema is unavailable, readiness fails; shared rate
