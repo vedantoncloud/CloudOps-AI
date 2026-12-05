@@ -49,19 +49,19 @@ python -m pytest backend/tests
 
 ## Project Status
 
-**Portfolio milestone — 2 December 2026.** The current `main` branch
+**Portfolio milestone — 5 December 2026.** The current `main` branch
 includes the authenticated FastAPI operations console at `/console` for
 EC2/S3/EBS/RDS inventory, resource governance, pending approvals, and
 actor-scoped autonomous run history. In development auth mode it connects
 without a token; in token mode, enter a bearer token in the console. The token
 is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `6d3cf5e` (PR #191, fresh base-image pulls in
-container CI builds). Its post-merge CI run
-[#46809980522](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/46809980522)
-passed all five jobs: backend tests and production-container smoke tests,
-MySQL 8.4 migrations and MySQL-backed production-container smoke tests,
-the pinned dependency audit, and the critical and baseline Ruff checks.
+The verified `main` commit is `412afdf` (PR #201, isolation of the destructive
+MySQL migration smoke test from the integration-test database). Its post-merge
+CI run [#47274808454](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/47274808454)
+passed all five jobs: backend tests, isolated MySQL 8.4 migration and
+MySQL-backed production-container smoke tests, the pinned dependency audit,
+and the critical and baseline Ruff checks.
 Recent security improvements also remove Python build tooling from the runtime
 image (PR #189), apply the available Debian zstd security update (PR #190),
 and pull fresh base images during both production-container CI builds (PR #191).
