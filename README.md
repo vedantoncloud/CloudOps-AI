@@ -49,22 +49,23 @@ python -m pytest backend/tests
 
 ## Project Status
 
-**Portfolio milestone — 5 December 2026.** The current `main` branch
+**Portfolio milestone — 6 December 2026.** The current `main` branch
 includes the authenticated FastAPI operations console at `/console` for
 EC2/S3/EBS/RDS inventory, resource governance, pending approvals, and
 actor-scoped autonomous run history. In development auth mode it connects
 without a token; in token mode, enter a bearer token in the console. The token
 is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `fd0426d` (PR #202, refreshed project
-status documentation). Its post-merge CI run
-[#47484187149](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/47484187149)
+The verified `main` commit is `1b98836` (PR #205, runtime OpenSSL security
+package updates). Its post-merge CI run
+[#47650942277](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/47650942277)
 passed all five jobs: backend tests, isolated MySQL 8.4 migration and
 MySQL-backed production-container smoke tests, the pinned dependency audit,
 and the critical and baseline Ruff checks.
 Recent security improvements also remove Python build tooling from the runtime
-image (PR #189), apply the available Debian zstd security update (PR #190),
-and pull fresh base images during both production-container CI builds (PR #191).
+image (PR #189), apply available Debian zstd and OpenSSL runtime package updates
+(PRs #190 and #205), and pull fresh base images during both production-container
+CI builds (PR #191).
 The weekly report-only Trivy scan is retained as a separate scheduled workflow.
 These are CI integration checks, not evidence of a live multi-replica
 deployment or a MySQL backup/restore rehearsal.
