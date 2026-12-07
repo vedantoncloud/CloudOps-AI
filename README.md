@@ -56,9 +56,9 @@ actor-scoped autonomous run history. In development auth mode it connects
 without a token; in token mode, enter a bearer token in the console. The token
 is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `1b98836` (PR #205, runtime OpenSSL security
-package updates). Its post-merge CI run
-[#47650942277](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/47650942277)
+The verified `main` commit is `b251434` (PR #206, verified project-status
+refresh). Its post-merge CI run
+[#47652967674](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/47652967674)
 passed all five jobs: backend tests, isolated MySQL 8.4 migration and
 MySQL-backed production-container smoke tests, the pinned dependency audit,
 and the critical and baseline Ruff checks.
