@@ -192,10 +192,10 @@ def test_empty_persisted_store_has_healthy_empty_recovery_snapshot(tmp_path):
     assert snapshot["automatic_execution"] is False
     store.close()
 
-def test_shared_sql_store_recovery_snapshot_is_read_only(tmp_path):
+def test_shared_sql_store_recovery_snapshot_is_read_only(tmp_path, monkeypatch):
     url = f"sqlite:///{tmp_path / 'shared-recovery.db'}"
+    monkeypatch.setenv("CLOUDOPS_DATABASE_URL", url)
     config = Config("backend/alembic.ini")
-    config.set_section_option("alembic", "sqlalchemy.url", url.replace("%", "%%"))
     command.upgrade(config, "head")
     store = ActionPlanStore(database_url=url)
     try:
