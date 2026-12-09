@@ -67,3 +67,32 @@ class StartupRecoveryManager:
         actions: list[ActionPlan],
     ) -> list[StartupRecoveryResult]:
         return [self.inspect(action) for action in actions]
+
+def build_recovery_snapshot(store) -> dict[str, Any]:
+    """Inspect persisted plans without changing state or executing infrastructure actions."""
+    stored_plans = store.load_all()
+    manager = StartupRecoveryManager()
+    results = manager.inspect_all([plan for plan, _tenant_id in stored_plans])
+    recovery_required = []
+    for (plan, tenant_id), result in zip(stored_plans, results):
+        if result.decision != RecoveryDecision.RECOVERY_REQUIRED:
+            continue
+        recovery_required.append({
+            "action_id": result.action_id,
+            "tenant_id": tenant_id,
+            "previous_status": result.previous_status.value,
+            "decision": result.decision.value,
+            "message": result.message,
+            "details": result.details,
+        })
+
+    return {
+        "status": "healthy",
+        "scanned_at": __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc
+        ).isoformat(),
+        "actions_scanned": len(stored_plans),
+        "recovery_required_count": len(recovery_required),
+        "recovery_required": recovery_required,
+        "automatic_execution": False,
+    }
