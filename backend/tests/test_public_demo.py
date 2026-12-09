@@ -14,6 +14,22 @@ def test_public_demo_is_available_without_bearer_auth():
     assert "Fictional sample data" in response.text
     assert "read-only demo" in response.text.lower()
     assert "No AWS account is connected" in response.text
+    assert "/static/demo.css" in response.text
+    assert "/static/demo.js" in response.text
+    assert "script-src 'self'" in response.headers["content-security-policy"]
+
+
+def test_public_demo_assets_are_served_without_authentication():
+    client = TestClient(main.app)
+
+    css = client.get("/static/demo.css")
+    js = client.get("/static/demo.js")
+
+    assert css.status_code == 200
+    assert css.headers["content-type"].startswith("text/css")
+    assert js.status_code == 200
+    assert js.headers["content-type"].startswith("application/javascript")
+    assert "fetch(" not in js.text
 
 
 def test_demo_is_the_only_console_page_added_to_public_allowlist():
@@ -28,4 +44,6 @@ def test_demo_is_a_self_contained_static_page():
     assert "<script>" in source
     assert "fetch(" not in source
     assert "XMLHttpRequest" not in source
+    assert "<script>" not in source
+    assert " style=" not in source
     assert "Fictional sample data" in source
