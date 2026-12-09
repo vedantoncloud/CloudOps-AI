@@ -13,7 +13,7 @@ def test_public_demo_is_available_without_bearer_auth():
     assert response.headers["content-type"].startswith("text/html")
     assert "Fictional sample data" in response.text
     assert "read-only demo" in response.text.lower()
-    assert "no AWS account is connected" in response.text.lower()
+    assert "no aws account is connected" in response.text.lower()
     assert "/static/demo.css" in response.text
     assert "/static/demo.js" in response.text
     assert "script-src 'self'" in response.headers["content-security-policy"]
