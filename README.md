@@ -36,7 +36,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Then open [http://localhost:8000/console](http://localhost:8000/console). The Compose profile uses development authentication and is intended for your own machine only; do not expose it to a network.
+Then open [http://localhost:8000/console](http://localhost:8000/console). A separate public, fictional, read-only preview is available at [http://localhost:8000/demo](http://localhost:8000/demo); it does not connect to AWS. The Compose profile uses development authentication and is intended for your own machine only; do not expose it to a network.
 
 To run the backend tests without Docker:
 
