@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -88,9 +89,7 @@ def build_recovery_snapshot(store) -> dict[str, Any]:
 
     return {
         "status": "healthy",
-        "scanned_at": __import__("datetime").datetime.now(
-            __import__("datetime").timezone.utc
-        ).isoformat(),
+        "scanned_at": datetime.now(timezone.utc).isoformat(),
         "actions_scanned": len(stored_plans),
         "recovery_required_count": len(recovery_required),
         "recovery_required": recovery_required,
