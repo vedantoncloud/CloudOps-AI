@@ -32,8 +32,10 @@ def test_public_demo_assets_are_served_without_authentication():
     assert "fetch(" not in js.text
 
 
-def test_demo_is_the_only_console_page_added_to_public_allowlist():
+def test_demo_routes_are_public_but_console_remains_protected():
     assert "/demo" in PUBLIC_PATHS
+    assert "/static/demo.css" in PUBLIC_PATHS
+    assert "/static/demo.js" in PUBLIC_PATHS
     assert "/console" not in PUBLIC_PATHS
 
 
@@ -41,9 +43,8 @@ def test_demo_is_a_self_contained_static_page():
     demo_path = Path(main.__file__).parent / "static" / "demo.html"
     source = demo_path.read_text(encoding="utf-8")
 
-    assert "<script>" in source
+    assert '<script src="/static/demo.js" defer></script>' in source
     assert "fetch(" not in source
     assert "XMLHttpRequest" not in source
-    assert "<script>" not in source
     assert " style=" not in source
     assert "Fictional sample data" in source
