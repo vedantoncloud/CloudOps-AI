@@ -10,6 +10,8 @@ from autonomy.startup_recovery import (
     build_recovery_snapshot,
 )
 from autonomy.action_plan_store import ActionPlanStore
+from alembic import command
+from alembic.config import Config
 
 
 def create_action(status: ActionStatus) -> ActionPlan:
@@ -189,3 +191,26 @@ def test_empty_persisted_store_has_healthy_empty_recovery_snapshot(tmp_path):
     assert snapshot["recovery_required"] == []
     assert snapshot["automatic_execution"] is False
     store.close()
+
+def test_shared_sql_store_recovery_snapshot_is_read_only(tmp_path):
+    url = f"sqlite:///{tmp_path / 'shared-recovery.db'}"
+    config = Config("backend/alembic.ini")
+    config.set_section_option("alembic", "sqlalchemy.url", url.replace("%", "%%"))
+    command.upgrade(config, "head")
+    store = ActionPlanStore(database_url=url)
+    try:
+        executing = create_action(ActionStatus.EXECUTING)
+        completed = create_action(ActionStatus.SUCCEEDED)
+        store.save_many([executing, completed], "tenant-shared")
+
+        snapshot = build_recovery_snapshot(store)
+
+        assert snapshot["actions_scanned"] == 2
+        assert snapshot["recovery_required_count"] == 1
+        assert snapshot["recovery_required"][0]["action_id"] == executing.action_id
+        assert snapshot["recovery_required"][0]["tenant_id"] == "tenant-shared"
+        assert store.get(executing.action_id)[0].status == ActionStatus.EXECUTING
+        assert store.get(completed.action_id)[0].status == ActionStatus.SUCCEEDED
+    finally:
+        store.close()
+        command.downgrade(config, "base")
