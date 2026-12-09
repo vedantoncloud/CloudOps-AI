@@ -130,6 +130,7 @@ CONSOLE_STATIC = Path(__file__).parent / "static"
 CONSOLE_PAGE = CONSOLE_STATIC / "console.html"
 CONSOLE_CSS = CONSOLE_STATIC / "console.css"
 CONSOLE_JS = CONSOLE_STATIC / "console.js"
+DEMO_PAGE = CONSOLE_STATIC / "demo.html"
 
 
 aws_service = AWSService()
@@ -224,6 +225,12 @@ def root():
         "message": "CloudOps AI is running",
         "version": "0.1.0",
     }
+
+
+@app.get("/demo", include_in_schema=False)
+def public_demo():
+    """Serve the standalone fictional, read-only public demo."""
+    return FileResponse(DEMO_PAGE, media_type="text/html")
 
 
 @app.get("/console", include_in_schema=False)
