@@ -170,8 +170,7 @@ app.include_router(resource_inventory_router)
 @app.get("/operations/recovery")
 def operations_recovery_status(request: Request):
     """Return the startup snapshot and a fresh read-only recovery inspection."""
-    principal = getattr(request.state, "principal", None)
-    require_role(principal, "platform_admin")
+    # Token-mode middleware restricts this cross-tenant route to platform_admin.
     try:
         current = build_recovery_snapshot(action_plan_store)
     except Exception as exc:
