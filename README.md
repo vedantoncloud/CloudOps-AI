@@ -36,7 +36,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Then open [http://localhost:8000/console](http://localhost:8000/console). The Compose profile uses development authentication and is intended for your own machine only; do not expose it to a network.
+Then open [http://localhost:8000/console](http://localhost:8000/console). A separate public, fictional, read-only preview is available at [http://localhost:8000/demo](http://localhost:8000/demo); it does not connect to AWS. The Compose profile uses development authentication and is intended for your own machine only; do not expose it to a network.
 
 To run the backend tests without Docker:
 
@@ -549,6 +549,8 @@ SQL database alongside audit events, audit idempotency, action plans, and
 shared rate-limit counters. `/ready` checks the configured persistence schema.
 Corrupt stored change data fails startup rather than silently dropping pending
 reviews. Real infrastructure mutation remains disabled.
+
+A standalone public sample workspace is available at `/demo`. It uses a self-contained fictional dataset and supports local inventory filtering without connecting to AWS or invoking cloud operations. The page is intentionally read-only and clearly labels all values as illustrative. The authenticated operational console remains at `/console`; the public demo does not change its authentication or AWS integration.
 
 The console is a small browser client served directly by FastAPI. Shared SQL
 persistence is optional and supports MySQL through PyMySQL or SQLite for

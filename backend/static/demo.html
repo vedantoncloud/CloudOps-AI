@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore a fictional, read-only CloudOps AI sample environment.">
+<title>CloudOps AI | Public Demo</title>
+<link rel="stylesheet" href="/static/demo.css">
+</head>
+<body>
+<header><div><div class="eyebrow">Cloud operations workspace</div><h1>CloudOps AI</h1><div class="header-note">Public sample environment · No account connection required</div></div><div class="header-note">Demo dataset · Last refreshed: static sample</div></header>
+<main>
+<div class="sample-banner" role="note"><div aria-hidden="true">ⓘ</div><div><strong>Fictional sample data — read-only demo</strong><span>This workspace is a self-contained preview. All resource names, IDs, findings and metrics below are illustrative; no AWS account is connected and no cloud operations are performed.</span></div></div>
+<h2>Environment overview</h2>
+<p class="sub">Northstar Retail · Sample production environment · us-east-1</p>
+<section class="grid" aria-label="Sample environment metrics">
+<article class="card"><div class="kpi-label">EC2 instances</div><div class="kpi-value">12</div><div class="kpi-foot"><span class="green">9 running</span> · 3 stopped</div></article>
+<article class="card"><div class="kpi-label">S3 buckets</div><div class="kpi-value">8</div><div class="kpi-foot"><span class="green">7 private</span> · 1 review</div></article>
+<article class="card"><div class="kpi-label">Open findings</div><div class="kpi-value amber">4</div><div class="kpi-foot">2 high · 2 medium</div></article>
+<article class="card"><div class="kpi-label">Estimated monthly spend</div><div class="kpi-value">$1,284</div><div class="kpi-foot">Illustrative sample estimate</div></article>
+</section>
+<div class="layout">
+<section class="panel" aria-labelledby="inventory-title"><h2 id="inventory-title">EC2 resource inventory</h2><p class="sub">Filter the illustrative instance list. No live AWS queries are made.</p>
+<div class="toolbar"><input id="search" type="search" placeholder="Search name, ID or type" aria-label="Search sample EC2 inventory"><select id="state" aria-label="Filter by state"><option value="">All states</option><option value="running">Running</option><option value="stopped">Stopped</option></select></div>
+<div class="table-wrap"><table><thead><tr><th>Name / ID</th><th>Type</th><th>Region</th><th>State</th></tr></thead><tbody id="instances">
+<tr data-state="running"><td>web-prod-01<br><span class="header-note">i-demo-01a2</span></td><td>t3.large</td><td>us-east-1a</td><td><span class="pill">Running</span></td></tr>
+<tr data-state="running"><td>web-prod-02<br><span class="header-note">i-demo-02b3</span></td><td>t3.large</td><td>us-east-1b</td><td><span class="pill">Running</span></td></tr>
+<tr data-state="running"><td>api-prod-01<br><span class="header-note">i-demo-03c4</span></td><td>m6i.large</td><td>us-east-1a</td><td><span class="pill">Running</span></td></tr>
+<tr data-state="running"><td>worker-prod-01<br><span class="header-note">i-demo-04d5</span></td><td>t3.medium</td><td>us-east-1c</td><td><span class="pill">Running</span></td></tr>
+<tr data-state="stopped"><td>legacy-batch-01<br><span class="header-note">i-demo-05e6</span></td><td>t2.medium</td><td>us-east-1a</td><td><span class="pill warn">Stopped</span></td></tr>
+<tr data-state="running"><td>monitoring-01<br><span class="header-note">i-demo-06f7</span></td><td>t3.small</td><td>us-east-1b</td><td><span class="pill">Running</span></td></tr>
+</tbody></table></div><p class="sub" id="result-count" aria-live="polite">Showing 6 of 12 illustrative instances.</p></section>
+<section class="panel"><h2>Fleet state</h2><p class="sub">Illustrative distribution · 12 instances</p>
+<div class="bar-row"><span>Running</span><div class="bar"><i class="running-bar"></i></div><strong>9</strong></div><div class="bar-row"><span>Stopped</span><div class="bar"><i class="stopped-bar"></i></div><strong>3</strong></div>
+<h2 class="governance-title">Governance snapshot</h2>
+<div class="finding"><strong><span class="red">●</span> Public access review</strong><span>1 sample S3 bucket requires configuration review.</span></div>
+<div class="finding"><strong><span class="amber">●</span> Encryption coverage</strong><span>11 of 12 sample EC2 volumes encrypted.</span></div>
+<div class="finding"><strong><span class="amber">●</span> Idle capacity</strong><span>3 sample instances are currently stopped.</span></div>
+</section>
+</div>
+<section class="panel recommendations"><h2>Sample recommendations</h2><p class="sub">Illustrative suggestions only — no buttons here trigger infrastructure changes.</p>
+<div class="finding"><strong>Review legacy-batch-01</strong><span>Confirm whether the stopped t2.medium instance is still required before removing it.</span></div>
+<div class="finding"><strong>Review S3 public-access configuration</strong><span>Validate the intended access pattern for the sample bucket northstar-public-assets.</span></div>
+<div class="finding"><strong>Check volume encryption coverage</strong><span>Investigate the single unencrypted sample volume and define an approved remediation plan.</span></div>
+</section>
+<footer>CloudOps AI public demo · Fictional data · Read-only · This page does not authenticate to AWS, call cloud APIs, create resources, or execute actions. <a href="https://github.com/vedantoncloud/CloudOps-AI">View source repository</a></footer>
+</main>
+<script src="/static/demo.js" defer></script>
+</body>
+</html>
