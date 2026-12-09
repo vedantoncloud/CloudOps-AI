@@ -78,11 +78,13 @@ async def lifespan(application: FastAPI):
     """Inspect persisted unfinished actions, then own this worker's DB lifetime."""
     try:
         try:
-            application.state.startup_recovery_snapshot = build_recovery_snapshot(
+            recovery_state = getattr(application, "state", application)
+            recovery_state.startup_recovery_snapshot = build_recovery_snapshot(
                 action_plan_store
             )
         except Exception as exc:
-            application.state.startup_recovery_snapshot = {
+            recovery_state = getattr(application, "state", application)
+            recovery_state.startup_recovery_snapshot = {
                 "status": "unavailable",
                 "error_type": type(exc).__name__,
                 "automatic_execution": False,
