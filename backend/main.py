@@ -37,6 +37,7 @@ from autonomy.resource_inventory_api import router as resource_inventory_router
 from autonomy.resource_inventory_api import _resource_tenant
 from autonomy.audit_api import audit_trail
 from autonomy.persistent_audit_reconciliation_api import DEFAULT_DB_PATH
+from autonomy.startup_recovery import build_recovery_snapshot
 
 
 error_logger = logging.getLogger("cloudops.errors")
@@ -74,8 +75,21 @@ def _close_database_resources(application: FastAPI) -> None:
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
-    """Own database engine lifetimes for this worker process."""
+    """Inspect persisted unfinished actions, then own this worker's DB lifetime."""
     try:
+        try:
+            application.state.startup_recovery_snapshot = build_recovery_snapshot(
+                action_plan_store
+            )
+        except Exception as exc:
+            application.state.startup_recovery_snapshot = {
+                "status": "unavailable",
+                "error_type": type(exc).__name__,
+                "automatic_execution": False,
+            }
+            error_logger.warning(
+                "Startup recovery inspection failed (%s)", type(exc).__name__
+            )
         yield
     finally:
         _close_database_resources(application)
@@ -149,6 +163,29 @@ app.include_router(persistent_audit_health_router)
 app.include_router(persistent_audit_reconciliation_router)
 app.include_router(resource_governance_router)
 app.include_router(resource_inventory_router)
+
+
+@app.get("/operations/recovery")
+def operations_recovery_status(request: Request):
+    """Return the startup snapshot and a fresh read-only recovery inspection."""
+    principal = getattr(request.state, "principal", None)
+    require_role(principal, "platform_admin")
+    try:
+        current = build_recovery_snapshot(action_plan_store)
+    except Exception as exc:
+        error_logger.warning(
+            "Recovery diagnostics read failed (%s)", type(exc).__name__
+        )
+        raise HTTPException(
+            status_code=503, detail="Recovery diagnostics are unavailable"
+        ) from None
+    return {
+        "startup": getattr(
+            request.app.state, "startup_recovery_snapshot",
+            {"status": "not_available", "automatic_execution": False},
+        ),
+        "current": current,
+    }
 
 
 def _sqlite_store_ready(
