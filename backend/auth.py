@@ -36,6 +36,7 @@ PLATFORM_ADMIN_ONLY_PATHS = {
     "/autonomy/audit/integrity",
     "/autonomy/audit/chain/export",
     "/autonomy/audit/database/backup",
+    "/operations/recovery",
 }
 
 ADMIN_ONLY_PATHS = {

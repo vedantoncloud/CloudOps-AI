@@ -115,6 +115,7 @@ def test_reader_cannot_perform_approval_operation():
         "/autonomy/audit/chain/export",
         "/autonomy/audit/database/backup",
         "/autonomy/audit/database/backup/audit",
+        "/operations/recovery",
         "/autonomy/control-plane/summary",
         "/cloud/aws/account-costs",
         "/operations/failures",
