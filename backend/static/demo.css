@@ -8,3 +8,5 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .bar-row{display:grid;grid-template-columns:100px 1fr 42px;gap:10px;align-items:center;margin:13px 0;font-size:12px;color:var(--muted)}.bar{height:8px;border-radius:20px;background:#26364d;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#4d8fe3,#67c3ff);border-radius:20px}.finding{padding:12px 0;border-bottom:1px solid var(--line)}.finding:last-child{border:0}.finding strong{display:block;font-size:13px}.finding span{font-size:12px;color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:12px}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}@media(max-width:460px){main{padding:0 14px 32px}header{padding:22px 14px 14px}.grid{gap:9px}.card{padding:13px}.kpi-value{font-size:25px}}
 .recommendations{margin-top:14px}.governance-title{margin-top:26px}.stopped-bar{width:25%;background:#d3a84c}
+
+.running-bar{width:75%}
