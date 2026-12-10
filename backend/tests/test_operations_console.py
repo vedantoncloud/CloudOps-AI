@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from auth import AccessControlMiddleware, Principal
-from main import app, console
+from main import app, console, console_css, console_js
 
 
 def test_console_is_served_to_authenticated_reader():
@@ -139,7 +139,7 @@ def test_console_s3_object_browser_uses_bounded_resumable_listing_contract():
     assert "$('objectPrefix').value=folder" in response.text
 
 
-def test_console_is_protected_by_token_authentication():
+def test_console_shell_is_public_but_operational_api_remains_protected():
     secured = FastAPI()
     secured.add_middleware(
         AccessControlMiddleware,
@@ -147,10 +147,24 @@ def test_console_is_protected_by_token_authentication():
         tokens={"valid": Principal("operator", "operator", "tenant-a")},
     )
     secured.add_api_route("/console", console)
+    secured.add_api_route("/static/console.css", console_css)
+    secured.add_api_route("/static/console.js", console_js)
+
+    @secured.get("/autonomy/plans")
+    def plans():
+        return {"items": []}
+
     client = TestClient(secured)
 
-    assert console_response(client).status_code == 401
-    response = console_response(client, headers={"Authorization": "Bearer valid"})
+    assert client.get("/console").status_code == 200
+    assert client.get("/static/console.css").status_code == 200
+    assert client.get("/static/console.js").status_code == 200
+    assert client.get("/autonomy/plans").status_code == 401
+
+    response = client.get(
+        "/autonomy/plans",
+        headers={"Authorization": "Bearer valid"},
+    )
     assert response.status_code == 200
 
 
