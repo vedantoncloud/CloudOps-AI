@@ -32,11 +32,13 @@ def test_public_demo_assets_are_served_without_authentication():
     assert "fetch(" not in js.text
 
 
-def test_demo_routes_are_public_but_console_remains_protected():
+def test_demo_and_console_shell_routes_are_public():
     assert "/demo" in PUBLIC_PATHS
     assert "/static/demo.css" in PUBLIC_PATHS
     assert "/static/demo.js" in PUBLIC_PATHS
-    assert "/console" not in PUBLIC_PATHS
+    assert "/console" in PUBLIC_PATHS
+    assert "/static/console.css" in PUBLIC_PATHS
+    assert "/static/console.js" in PUBLIC_PATHS
 
 
 def test_demo_is_a_self_contained_static_page():
