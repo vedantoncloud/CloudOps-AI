@@ -25,7 +25,12 @@ class Principal:
 
 
 ROLE_LEVEL = {"reader": 1, "operator": 2, "admin": 3, "platform_admin": 4}
-PUBLIC_PATHS = {"/", "/health", "/ready", "/demo", "/static/demo.css", "/static/demo.js"}
+PUBLIC_PATHS = {
+    "/", "/health", "/ready",
+    # The console shell contains no tenant data; its API requests remain protected.
+    "/console", "/static/console.css", "/static/console.js",
+    "/demo", "/static/demo.css", "/static/demo.js",
+}
 # These endpoints expose shared, cross-tenant audit state and require an
 # explicitly configured platform administrator. Tenant admins remain scoped.
 # Approval decisions remain operator-level POST operations.
