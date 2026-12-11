@@ -5,8 +5,6 @@ This roadmap contains **7 open or partially complete delivery outcomes**;
 completed items are labeled as such. The latest `main` commit,
 `69ac2ed`, passed all five jobs in post-merge CI run
 [#48610980009](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48610980009):
-
-**Portfolio and recovery update:** 2026-12-11. PR #209 adds a public fictional read-only demo workspace with no AWS connectivity. PR #210 adds platform-administrator-only startup and current-state recovery diagnostics; the inspection is read-only and does not automatically resume or execute operations. PR #211 makes only the console HTML/CSS/JavaScript shell public so token-mode users can reach the in-page bearer-token form; operational API routes remain protected. PR #212 corrects the shared SQL migration test environment without changing runtime behavior. The post-merge CI run for `69ac2ed` passed all five required jobs. These CI results do not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
 backend tests and production-container smoke tests, MySQL 8.4 migrations and
 MySQL-backed production-container smoke tests, the pinned dependency audit,
 and the critical and baseline Ruff checks. Recent container-security changes
@@ -18,6 +16,8 @@ writes, tenant-scoped reads across two API workers, and Action Plan/GitOps
 persistence after restarting a worker process. These checks validate CI
 behavior; they are not evidence of a live AWS production rollout, a live
 multi-replica deployment, or a MySQL restore rehearsal.
+
+**Portfolio and recovery update:** 2026-12-11. PR #209 adds a public fictional read-only demo workspace with no AWS connectivity. PR #210 adds platform-administrator-only startup and current-state recovery diagnostics; the inspection is read-only and does not automatically resume or execute operations. PR #211 makes only the console HTML/CSS/JavaScript shell public so token-mode users can reach the in-page bearer-token form; operational API routes remain protected. PR #212 corrects the shared SQL migration test environment without changing runtime behavior. The post-merge CI run for `69ac2ed` passed all five required jobs. These CI results do not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
 
 **Reliability update:** 2026-11-20. PR #142 removes shared-rate-limit interference from the MySQL two-worker test's startup readiness checks by probing worker TCP readiness instead of repeatedly calling the rate-limited HTTP `/health` endpoint. The fix is test-harness-only; PR-level and post-merge main checks for backend tests, MySQL migrations, and dependency audit all pass. This does not change production rate-limiting behavior or establish a live multi-replica deployment.
 
