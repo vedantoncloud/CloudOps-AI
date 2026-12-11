@@ -1,8 +1,8 @@
 # CloudOps AI Roadmap
 
 **Repository audit:** 2026-12-11, verified against `main` after PR #212.
-This roadmap contains **7 open or partially complete delivery outcomes**;
-completed items are labeled as such. The latest `main` commit,
+This roadmap tracks **7 delivery outcomes**, including completed and
+partially complete items; current status is stated in each outcome. The latest `main` commit,
 `69ac2ed`, passed all five jobs in post-merge CI run
 [#48610980009](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48610980009):
 backend tests and production-container smoke tests, MySQL 8.4 migrations and
