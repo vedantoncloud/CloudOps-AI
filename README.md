@@ -49,30 +49,43 @@ python -m pytest backend/tests
 
 ## Project Status
 
-**Portfolio milestone — 6 December 2026.** The current `main` branch
+**Portfolio milestone — 11 December 2026.** The current `main` branch
 includes the authenticated FastAPI operations console at `/console` for
 EC2/S3/EBS/RDS inventory, resource governance, pending approvals, and
-actor-scoped autonomous run history. In development auth mode it connects
-without a token; in token mode, enter a bearer token in the console. The token
-is held in page memory and cleared when the page closes.
+actor-scoped autonomous run history. In token mode, the console shell and its
+static assets load publicly so users can enter a bearer token; operational API
+routes remain protected by the existing authentication, role, and tenant
+middleware. The token is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `b251434` (PR #206, verified project-status
-refresh). Its post-merge CI run
-[#47652967674](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/47652967674)
-passed all five jobs: backend tests, isolated MySQL 8.4 migration and
+The verified `main` commit is `69ac2ed` (PR #212). Its post-merge CI run
+[#48610980009](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48610980009)
+passed all five jobs: backend tests, MySQL 8.4 migrations and
 MySQL-backed production-container smoke tests, the pinned dependency audit,
 and the critical and baseline Ruff checks.
+
+Recent portfolio and reliability milestones include:
+- PR #209: a public, fictional, read-only `/demo` workspace that does not
+  connect to AWS or perform infrastructure operations.
+- PR #210: read-only startup and current-state recovery diagnostics through
+  the platform-administrator-only `GET /operations/recovery` endpoint.
+  Diagnostics do not trigger automatic recovery or infrastructure execution.
+- PR #211: public delivery of only the console HTML/CSS/JavaScript shell,
+  allowing token-mode users to reach the in-page credential form. Operational
+  API endpoints remain authenticated.
+- PR #212: a test-environment correction for the shared SQL recovery migration
+  test; no production application behavior changed.
+
 Recent security improvements also remove Python build tooling from the runtime
 image (PR #189), apply available Debian zstd and OpenSSL runtime package updates
 (PRs #190 and #205), and pull fresh base images during both production-container
-CI builds (PR #191).
-The weekly report-only Trivy scan is retained as a separate scheduled workflow.
-These are CI integration checks, not evidence of a live multi-replica
-deployment or a MySQL backup/restore rehearsal.
+CI builds (PR #191). The weekly report-only Trivy scan is retained as a
+separate scheduled workflow.
 
-This is a portfolio/demo-ready milestone, not a claim of a live AWS production
-deployment. The console and API show planning and governance information.
-Infrastructure mutations remain disabled; action execution is dry-run only.
+These are CI integration checks, not evidence of a live AWS production
+deployment, live multi-replica deployment, or a MySQL backup/restore rehearsal.
+This remains a portfolio/demo-ready milestone, not a claim of live production
+hosting. Infrastructure mutations remain disabled; action-plan execution is
+dry-run only.
 
 S3 bucket analysis checks encryption, Public Access Block, whether AWS classifies
 the bucket policy as public, public ACL grants, and versioning. The AWS role needs
