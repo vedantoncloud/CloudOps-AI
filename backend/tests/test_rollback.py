@@ -28,16 +28,16 @@ def create_rollback_action(
     return action
 
 
-def test_successful_rollback_marks_action_rolled_back():
+def test_successful_rollback_validation_does_not_claim_restoration():
     action = create_rollback_action()
 
     result = RollbackManager().rollback(action)
 
     assert result.action_id == action.action_id
-    assert result.status == ActionStatus.ROLLED_BACK
+    assert result.status == ActionStatus.ROLLBACK_VALIDATED
     assert result.rolled_back is False
     assert "no infrastructure mutation" in result.message
-    assert action.status == ActionStatus.ROLLED_BACK
+    assert action.status == ActionStatus.ROLLBACK_VALIDATED
 
 
 def test_failed_rollback_marks_action_failed():
