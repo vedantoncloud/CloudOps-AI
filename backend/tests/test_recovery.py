@@ -45,13 +45,14 @@ def test_successful_execution_stays_succeeded():
     assert final_action.status == ActionStatus.SUCCEEDED
 
 
-def test_failed_execution_with_rollback_is_rolled_back():
+def test_failed_execution_with_rollback_records_validation_only():
     action = create_action(rollback_available=True)
     result = failed_result(execute(action))
 
     final_action = RecoveryCoordinator().verify_and_recover(action, result)
 
-    assert final_action.status == ActionStatus.ROLLED_BACK
+    assert final_action.status == ActionStatus.ROLLBACK_VALIDATED
+    assert final_action.status != ActionStatus.ROLLED_BACK
 
 
 def test_failed_execution_without_rollback_stays_rollback_required():
