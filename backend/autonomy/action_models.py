@@ -21,6 +21,7 @@ class ActionStatus(str, Enum):
     SUCCEEDED = "succeeded"
     FAILED = "failed"
     ROLLBACK_REQUIRED = "rollback_required"
+    ROLLBACK_VALIDATED = "rollback_validated"
     ROLLED_BACK = "rolled_back"
     CANCELLED = "cancelled"
     REJECTED = "rejected"
