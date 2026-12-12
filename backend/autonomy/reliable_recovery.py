@@ -21,6 +21,10 @@ class RecoveryOutcome:
         return self.outcome == "recovered"
 
     @property
+    def validated(self) -> bool:
+        return self.outcome == "validated"
+
+    @property
     def failed(self) -> bool:
         return self.outcome == "failed"
 
@@ -63,7 +67,9 @@ class ReliableRecoveryBoundary:
 
         status = getattr(recovered_action, "status", None)
         status_value = getattr(status, "value", status)
-        if status == ActionStatus.ROLLED_BACK:
+        if status == ActionStatus.ROLLBACK_VALIDATED:
+            outcome = "validated"
+        elif status == ActionStatus.ROLLED_BACK:
             outcome = "recovered"
         elif status == ActionStatus.FAILED:
             outcome = "failed"
@@ -75,6 +81,7 @@ class ReliableRecoveryBoundary:
             "action_id": getattr(recovered_action, "action_id", None),
             "action_status": status_value,
             "rollback_required": status == ActionStatus.ROLLBACK_REQUIRED,
+            "rollback_validated": status == ActionStatus.ROLLBACK_VALIDATED,
         }
         if trace_id is not None:
             evidence["run_id"] = trace_id

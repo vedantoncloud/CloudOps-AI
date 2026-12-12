@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
-from autonomy.action_models import ActionStatus
+from autonomy.action_models import ActionPlan, ActionStatus, ActionTarget, RiskLevel
+from autonomy.executor import ExecutionResult
 from autonomy.recovery import RecoveryCoordinator
 from autonomy.reliable_recovery import ReliableRecoveryBoundary
 
@@ -58,3 +59,31 @@ def test_successful_recovery_boundary_preserves_completed_state():
 def test_existing_recovery_coordinator_remains_usable():
     boundary = ReliableRecoveryBoundary(RecoveryCoordinator())
     assert boundary.coordinator is not None
+
+
+def test_rollback_validation_is_not_reported_as_recovered():
+    action = ActionPlan(
+        action_type="review_instance_state",
+        target=ActionTarget(resource_type="ec2", resource_id="i-validation"),
+        reason="Validate rollback semantics.",
+        risk=RiskLevel.MEDIUM,
+        rollback_available=True,
+        status=ActionStatus.EXECUTING,
+    )
+    execution_result = ExecutionResult(
+        action_id=action.action_id,
+        status=ActionStatus.EXECUTING,
+        dry_run=True,
+        executed=False,
+        successful=False,
+        message="Simulated execution failure.",
+        details={},
+    )
+
+    result = ReliableRecoveryBoundary().recover(action, execution_result)
+
+    assert result.outcome == "validated"
+    assert result.validated is True
+    assert result.recovered is False
+    assert result.action.status == ActionStatus.ROLLBACK_VALIDATED
+    assert result.evidence["rollback_validated"] is True

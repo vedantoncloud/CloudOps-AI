@@ -157,3 +157,14 @@ def test_clear_removes_execution_record():
     manager.clear(action.action_id)
 
     assert manager.has_execution(action.action_id) is False
+
+
+def test_rollback_validated_action_cannot_start_execution():
+    manager = IdempotencyManager()
+    action = create_action(ActionStatus.ROLLBACK_VALIDATED)
+
+    try:
+        manager.start_execution(action)
+        assert False
+    except ValueError as exc:
+        assert "rollback_validated" in str(exc)

@@ -14,7 +14,7 @@ class RollbackResult:
 
 
 class RollbackManager:
-    """Safely handle rollback decisions without mutating infrastructure."""
+    """Validate rollback decisions without mutating infrastructure."""
 
     def rollback(
         self,
@@ -33,12 +33,12 @@ class RollbackManager:
             )
 
         if successful:
-            action.status = ActionStatus.ROLLED_BACK
+            action.status = ActionStatus.ROLLBACK_VALIDATED
             return RollbackResult(
                 action_id=action.action_id,
                 status=action.status,
                 rolled_back=False,
-                message="Rollback validated; no infrastructure mutation was performed.",
+                message="Rollback validation passed; no infrastructure mutation was performed.",
                 details={
                     "action_type": action.action_type,
                     "resource_type": action.target.resource_type,
