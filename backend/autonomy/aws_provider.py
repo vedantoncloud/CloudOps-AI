@@ -113,22 +113,46 @@ class AWSProvider(CloudProvider):
             }
 
         response = self.service.get_s3_bucket_details(normalized_id)
-        healthy = response.get("status") == "healthy"
+        healthy = isinstance(response, dict) and response.get("status") == "healthy"
 
-        result = {
+        if not healthy:
+            result = {
+                **base,
+                "status": "unhealthy",
+                "attributes": {},
+            }
+            if isinstance(response, dict) and response.get("error"):
+                result["error"] = response.get("error")
+            return result
+
+        # Tenant-scoped control-loop decisions require ownership evidence from
+        # the same provider observation used by governance. Bucket details do
+        # not include tags, so retrieve and validate them explicitly.
+        try:
+            ownership = self.service.get_s3_bucket_tags(normalized_id)
+        except Exception:
+            ownership = None
+
+        tags = ownership.get("tags") if isinstance(ownership, dict) else None
+        if (
+            not isinstance(ownership, dict)
+            or ownership.get("status") != "healthy"
+            or not isinstance(tags, dict)
+            or any(not isinstance(key, str) or not isinstance(value, str) for key, value in tags.items())
+        ):
+            return {
+                **base,
+                "status": "unhealthy",
+                "attributes": {},
+                "error": "Unable to verify S3 bucket ownership tags",
+            }
+
+        return {
             **base,
-            "status": response.get("status", "unhealthy"),
-            "attributes": (
-                {
-                    "bucket": response.get("bucket"),
-                    "region": response.get("region"),
-                }
-                if healthy
-                else {}
-            ),
+            "status": "healthy",
+            "tags": tags,
+            "attributes": {
+                "bucket": response.get("bucket"),
+                "region": response.get("region"),
+            },
         }
-
-        if not healthy and response.get("error"):
-            result["error"] = response["error"]
-
-        return result
