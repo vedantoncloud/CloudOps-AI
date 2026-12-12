@@ -52,12 +52,38 @@ def test_s3_resource_details():
         "bucket": "demo-bucket",
         "region": "ap-south-1",
     }
+    service.get_s3_bucket_tags.return_value = {
+        "status": "healthy",
+        "tags": {"CloudOpsTenantId": "tenant-a"},
+    }
 
     result = provider.get_resource("s3", "demo-bucket")
 
     assert result["status"] == "healthy"
     assert result["attributes"]["region"] == "ap-south-1"
+    assert result["tags"] == {"CloudOpsTenantId": "tenant-a"}
     assert result["read_only"] is True
+    service.get_s3_bucket_tags.assert_called_once_with("demo-bucket")
+
+
+def test_s3_resource_fails_closed_when_ownership_tags_are_unavailable():
+    provider, service = make_provider()
+    service.get_s3_bucket_details.return_value = {
+        "status": "healthy",
+        "bucket": "demo-bucket",
+        "region": "ap-south-1",
+    }
+    service.get_s3_bucket_tags.return_value = {
+        "status": "unhealthy",
+        "error": "private provider diagnostic",
+    }
+
+    result = provider.get_resource("s3", "demo-bucket")
+
+    assert result["status"] == "unhealthy"
+    assert result["attributes"] == {}
+    assert result["error"] == "Unable to verify S3 bucket ownership tags"
+    assert "private provider diagnostic" not in str(result)
 
 
 def test_s3_resource_error():
