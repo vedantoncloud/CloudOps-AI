@@ -231,3 +231,53 @@ def test_inventory_rejects_invalid_page_and_search_parameters(query):
     app.include_router(router)
     response = TestClient(app).get(f"/autonomy/resources?{query}")
     assert response.status_code == 422
+
+
+
+def test_token_tenant_inventory_filters_s3_using_verified_provider_tags():
+    from unittest.mock import Mock
+
+    from autonomy.aws_provider import AWSProvider
+
+    service = Mock()
+    service.get_s3_buckets.return_value = {
+        "service": "s3",
+        "status": "healthy",
+        "buckets": [
+            {"name": "tenant-a-data"},
+            {"name": "tenant-b-data"},
+            {"name": "unowned-data"},
+        ],
+    }
+    service.get_s3_bucket_tags.side_effect = [
+        {"status": "healthy", "tags": {"CloudOpsTenantId": "account-a"}},
+        {"status": "healthy", "tags": {"CloudOpsTenantId": "account-b"}},
+        {"status": "healthy", "tags": {}},
+    ]
+
+    if provider_registry.has("aws"):
+        provider_registry.unregister("aws")
+    provider_registry.register(AWSProvider(service=service))
+    app = FastAPI()
+    app.add_middleware(
+        AccessControlMiddleware,
+        mode="token",
+        tokens={"tenant-a": Principal("alice", "reader", "account-a")},
+    )
+    app.include_router(router)
+
+    response = TestClient(app).get(
+        "/autonomy/resources?resource_type=s3",
+        headers={"Authorization": "Bearer tenant-a"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 1
+    assert [item["resource_id"] for item in body["resources"]] == [
+        "tenant-a-data"
+    ]
+    assert body["resources"][0]["attributes"]["tags"] == {
+        "CloudOpsTenantId": "account-a"
+    }
+    assert service.get_s3_bucket_tags.call_count == 3
