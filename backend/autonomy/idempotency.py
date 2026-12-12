@@ -24,6 +24,7 @@ class IdempotencyManager:
         ActionStatus.VERIFYING,
         ActionStatus.SUCCEEDED,
         ActionStatus.ROLLBACK_REQUIRED,
+        ActionStatus.ROLLBACK_VALIDATED,
         ActionStatus.ROLLED_BACK,
         ActionStatus.FAILED,
     })
