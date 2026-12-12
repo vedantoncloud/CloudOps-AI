@@ -5,7 +5,7 @@ from autonomy.verifier import ActionVerifier
 
 
 class RecoveryCoordinator:
-    """Coordinate execution verification and safe rollback decisions."""
+    """Coordinate execution verification and rollback validation."""
 
     def __init__(
         self,
