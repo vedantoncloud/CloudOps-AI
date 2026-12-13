@@ -1,10 +1,11 @@
 # CloudOps AI Roadmap
 
-**Repository audit:** 2026-12-13, verified against `main` after PR #217.
+**Repository audit:** 2026-12-13, refreshed after PR #219.
 This roadmap tracks **7 delivery outcomes**, including completed and
-partially complete items; current status is stated in each outcome. The latest
-`main` commit, `cbeeed0`, passed all five jobs in post-merge CI run
-[#49082571732](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49082571732):
+partially complete items; current status is stated in each outcome. The
+verified `main` baseline before this documentation refresh, `70369a6`, passed
+all five jobs in post-merge CI run
+[#49093955676](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49093955676):
 backend tests and production-container smoke tests, MySQL 8.4 migrations and
 MySQL-backed production-container smoke tests, the pinned dependency audit,
 and the critical and baseline Ruff checks. Recent container-security changes
@@ -17,7 +18,7 @@ persistence after restarting a worker process. These checks validate CI
 behavior; they are not evidence of a live AWS production rollout, a live
 multi-replica deployment, or a MySQL restore rehearsal.
 
-**Portfolio, recovery, and documentation update:** 2026-12-13. PR #217 refreshes verification documentation through PR #216; post-merge main CI run #49082571732 passed all five jobs on `cbeeed0`. PR #209 adds a public fictional read-only demo workspace with no AWS connectivity. PR #210 adds platform-administrator-only startup and current-state recovery diagnostics; the inspection is read-only and does not automatically resume or execute operations. PR #211 makes only the console HTML/CSS/JavaScript shell public so token-mode users can reach the in-page bearer-token form; operational API routes remain protected. PR #212 corrects the shared SQL migration test environment without changing runtime behavior. PR #213 refreshes the project status documentation. PR #214 fixes verified S3 bucket ownership-tag enrichment and fails closed on unhealthy tag responses. PR #215 distinguishes rollback validation from an actual infrastructure rollback. PR #216 adds an API-level S3 inventory tenant-isolation regression test using the AWS provider adapter. Post-merge CI for `409cc80` passed all five required jobs in run [#48988273600](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48988273600). These CI results do not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
+**Portfolio, recovery, and documentation update:** 2026-12-13. PR #219 clarifies the S3 shared-account bucket-tag discovery permission: the current inventory calls `s3:GetBucketTagging` for every candidate returned by `s3:ListAllMyBuckets`, so a denied candidate tag lookup fails the inventory closed. Keep object and configuration reads scoped to assigned buckets. PR #217 refreshes verification documentation through PR #216; PR #218 corrects its current verification baseline. PR #219's post-merge main CI run #49093955676 passed all five jobs on `70369a6`. PR #209 adds a public fictional read-only demo workspace with no AWS connectivity. PR #210 adds platform-administrator-only startup and current-state recovery diagnostics; the inspection is read-only and does not automatically resume or execute operations. PR #211 makes only the console HTML/CSS/JavaScript shell public so token-mode users can reach the in-page bearer-token form; operational API routes remain protected. PR #212 corrects the shared SQL migration test environment without changing runtime behavior. PR #213 refreshes the project status documentation. PR #214 fixes verified S3 bucket ownership-tag enrichment and fails closed on unhealthy tag responses. PR #215 distinguishes rollback validation from an actual infrastructure rollback. PR #216 adds an API-level S3 inventory tenant-isolation regression test using the AWS provider adapter. Post-merge CI for `409cc80` passed all five required jobs in run [#48988273600](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48988273600). These CI results do not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
 
 **Reliability update:** 2026-11-20. PR #142 removes shared-rate-limit interference from the MySQL two-worker test's startup readiness checks by probing worker TCP readiness instead of repeatedly calling the rate-limited HTTP `/health` endpoint. The fix is test-harness-only; PR-level and post-merge main checks for backend tests, MySQL migrations, and dependency audit all pass. This does not change production rate-limiting behavior or establish a live multi-replica deployment.
 
