@@ -3,6 +3,12 @@
 CloudOps AI is a cloud operations platform designed to help monitor,
 analyze, and manage cloud infrastructure through a secured browser console and API.
 
+## Latest verification (2026-12-13)
+
+- `main` commit: [`cbeeed0`](https://github.com/vedantoncloud/CloudOps-AI/commit/cbeeed0ba7b264c418867e1973cd980fc13fb5a5).
+- Post-merge CI: [run #49082571732](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49082571732), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
+- Infrastructure mutations remain disabled; CI does not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
+
 ## Recruiter overview
 
 CloudOps-AI is a portfolio/demo-ready cloud operations platform built with FastAPI. Its focus is secure, tenant-aware visibility and governance—not unrestricted infrastructure control.
