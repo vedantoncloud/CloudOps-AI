@@ -49,7 +49,7 @@ python -m pytest backend/tests
 
 ## Project Status
 
-**Portfolio milestone — 11 December 2026.** The current `main` branch
+**Portfolio milestone — 13 December 2026.** The current `main` branch
 includes the authenticated FastAPI operations console at `/console` for
 EC2/S3/EBS/RDS inventory, resource governance, pending approvals, and
 actor-scoped autonomous run history. In token mode, the console shell and its
@@ -57,11 +57,12 @@ static assets load publicly so users can enter a bearer token; operational API
 routes remain protected by the existing authentication, role, and tenant
 middleware. The token is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `69ac2ed` (PR #212). Its post-merge CI run
-[#48610980009](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48610980009)
-passed all five jobs: backend tests, MySQL 8.4 migrations and
-MySQL-backed production-container smoke tests, the pinned dependency audit,
-and the critical and baseline Ruff checks.
+The verified `main` commit is `409cc80` (PR #216). Its post-merge CI run
+[#48988273600](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48988273600)
+completed successfully with all five jobs: backend tests and
+production-container smoke tests, MySQL 8.4 migrations and MySQL-backed
+production-container smoke tests, the pinned dependency audit, and the
+critical and baseline Ruff checks.
 
 Recent portfolio and reliability milestones include:
 - PR #209: a public, fictional, read-only `/demo` workspace that does not
@@ -74,6 +75,12 @@ Recent portfolio and reliability milestones include:
   API endpoints remain authenticated.
 - PR #212: a test-environment correction for the shared SQL recovery migration
   test; no production application behavior changed.
+- PR #214: S3 resource details now include verified bucket ownership tags;
+  unhealthy or malformed tag responses fail closed.
+- PR #215: rollback validation is represented as `ROLLBACK_VALIDATED`, not
+  `ROLLED_BACK`; validation does not claim that infrastructure was restored.
+- PR #216: an API-level regression test connects the AWS S3 inventory adapter
+  to token tenant filtering, covering owned, foreign, and unowned buckets.
 
 Recent security improvements also remove Python build tooling from the runtime
 image (PR #189), apply available Debian zstd and OpenSSL runtime package updates
