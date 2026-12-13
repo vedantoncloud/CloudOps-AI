@@ -5,8 +5,9 @@ analyze, and manage cloud infrastructure through a secured browser console and A
 
 ## Latest verification (2026-12-13)
 
-- `main` commit: [`cbeeed0`](https://github.com/vedantoncloud/CloudOps-AI/commit/cbeeed0ba7b264c418867e1973cd980fc13fb5a5).
-- Post-merge CI: [run #49082571732](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49082571732), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
+- `main` commit: [`70369a6`](https://github.com/vedantoncloud/CloudOps-AI/commit/70369a6bc5d1dd14c633f03114880dc743644027).
+- Post-merge CI: [run #49093955676](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49093955676), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
+- PR #219 clarifies the shared-account S3 discovery requirement for `s3:GetBucketTagging`; bucket-object and configuration permissions remain scoped separately.
 - Infrastructure mutations remain disabled; CI does not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
 
 ## Recruiter overview
@@ -63,8 +64,8 @@ static assets load publicly so users can enter a bearer token; operational API
 routes remain protected by the existing authentication, role, and tenant
 middleware. The token is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `409cc80` (PR #216). Its post-merge CI run
-[#48988273600](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48988273600)
+The verified `main` commit is `70369a6` (through PR #219). Its post-merge CI run
+[#49093955676](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49093955676)
 completed successfully with all five jobs: backend tests and
 production-container smoke tests, MySQL 8.4 migrations and MySQL-backed
 production-container smoke tests, the pinned dependency audit, and the
@@ -87,6 +88,9 @@ Recent portfolio and reliability milestones include:
   `ROLLED_BACK`; validation does not claim that infrastructure was restored.
 - PR #216: an API-level regression test connects the AWS S3 inventory adapter
   to token tenant filtering, covering owned, foreign, and unowned buckets.
+- PR #219: the IAM reference now documents that shared-account S3 bucket
+  discovery checks ownership tags on every candidate bucket and fails closed
+  when any candidate's tag lookup is denied.
 
 Recent security improvements also remove Python build tooling from the runtime
 image (PR #189), apply available Debian zstd and OpenSSL runtime package updates
