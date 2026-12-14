@@ -226,10 +226,64 @@ class PersistentAuditTrail(AuditTrail):
             {"sequence": sequence, "event_hash": event_hash},
         )
 
-    def _shared_rows(self, statement: str):
-        assert self._engine is not None
-        with self._engine.connect() as connection:
-            return connection.execute(text(statement)).mappings().all()
+    def _load_chain_snapshot(self):
+        """Read ordered events and the shared chain head from one DB snapshot."""
+        if self._engine is not None:
+            with self._engine.connect() as connection:
+                if self._engine.dialect.name == "sqlite":
+                    # sqlite3's legacy transaction mode does not BEGIN on SELECT;
+                    # issue it explicitly so both reads share one snapshot.
+                    connection.exec_driver_sql("BEGIN")
+                    try:
+                        rows = connection.execute(
+                            text(
+                                "SELECT sequence, event_json, event_hash "
+                                "FROM audit_events ORDER BY sequence"
+                            )
+                        ).mappings().all()
+                        state = connection.execute(
+                            text(
+                                "SELECT last_sequence, last_hash FROM audit_chain_state "
+                                "WHERE singleton_id = 1"
+                            )
+                        ).mappings().one()
+                    finally:
+                        connection.rollback()
+                else:
+                    with connection.begin():
+                        rows = connection.execute(
+                            text(
+                                "SELECT sequence, event_json, event_hash "
+                                "FROM audit_events ORDER BY sequence"
+                            )
+                        ).mappings().all()
+                        state = connection.execute(
+                            text(
+                                "SELECT last_sequence, last_hash FROM audit_chain_state "
+                                "WHERE singleton_id = 1"
+                            )
+                        ).mappings().one()
+            return rows, state
+
+        with self._lock, observed_sqlite_connection(self._connect, "audit_events") as connection:
+            connection.execute("BEGIN")
+            rows = connection.execute(
+                "SELECT sequence, event_json, event_hash "
+                "FROM audit_events ORDER BY sequence"
+            ).fetchall()
+        return rows, None
+
+    @staticmethod
+    def _head_mismatch_index(rows, state, final_hash: str) -> int | None:
+        if state is None:
+            return None
+        expected_sequence = len(rows)
+        stored_sequence = int(state["last_sequence"])
+        if stored_sequence != expected_sequence:
+            return min(stored_sequence, expected_sequence)
+        if state["last_hash"] != final_hash:
+            return max(0, expected_sequence - 1)
+        return None
 
     @staticmethod
     def _event_tenant_id(event: AuditEvent) -> str | None:
@@ -414,48 +468,39 @@ class PersistentAuditTrail(AuditTrail):
         return AuditEvent(**data)
 
     def get_integrity_diagnostics(self) -> AuditIntegrityResult:
-        if self._engine is not None:
-            rows = self._shared_rows(
-                "SELECT event_json, event_hash FROM audit_events ORDER BY sequence"
-            )
-        else:
-            with self._lock, observed_sqlite_connection(self._connect, "audit_events") as connection:
-                rows = connection.execute(
-                    "SELECT event_json, event_hash FROM audit_events ORDER BY sequence"
-                ).fetchall()
+        rows, state = self._load_chain_snapshot()
         previous_hash = ""
         for index, row in enumerate(rows):
             try:
+                if int(row["sequence"]) != index + 1:
+                    return AuditIntegrityResult(False, len(rows), index)
                 event = self._event_from_json(row["event_json"])
                 expected = self._calculate_hash(previous_hash, event)
                 stored = row["event_hash"]
                 if (
                     not isinstance(stored, str)
                     or len(stored) != 64
+                    or any(character not in "0123456789abcdef" for character in stored)
                     or not hmac.compare_digest(expected, stored)
                 ):
                     return AuditIntegrityResult(False, len(rows), index)
             except Exception:
                 return AuditIntegrityResult(False, len(rows), index)
             previous_hash = stored
+
+        mismatch_index = self._head_mismatch_index(rows, state, previous_hash)
+        if mismatch_index is not None:
+            return AuditIntegrityResult(False, len(rows), mismatch_index)
         return AuditIntegrityResult(True, len(rows), None)
 
     def get_verifiable_export(self) -> dict[str, Any]:
-        if self._engine is not None:
-            rows = self._shared_rows(
-                "SELECT sequence, event_json, event_hash "
-                "FROM audit_events ORDER BY sequence"
-            )
-        else:
-            with self._lock, observed_sqlite_connection(self._connect, "audit_events") as connection:
-                rows = connection.execute(
-                    "SELECT sequence, event_json, event_hash "
-                    "FROM audit_events ORDER BY sequence"
-                ).fetchall()
+        rows, state = self._load_chain_snapshot()
         events = []
         previous_hash = ""
         for index, row in enumerate(rows):
             try:
+                if int(row["sequence"]) != index + 1:
+                    raise ValueError
                 event = self._event_from_json(row["event_json"])
                 event_json = self._canonical_event(event).decode("utf-8")
                 expected = self._calculate_hash(previous_hash, event)
@@ -463,6 +508,7 @@ class PersistentAuditTrail(AuditTrail):
                 if (
                     not isinstance(stored_hash, str)
                     or len(stored_hash) != 64
+                    or any(character not in "0123456789abcdef" for character in stored_hash)
                     or not hmac.compare_digest(expected, stored_hash)
                 ):
                     raise ValueError
@@ -475,6 +521,10 @@ class PersistentAuditTrail(AuditTrail):
                 "event_hash": stored_hash,
             })
             previous_hash = stored_hash
+
+        mismatch_index = self._head_mismatch_index(rows, state, previous_hash)
+        if mismatch_index is not None:
+            raise ValueError(f"Audit chain head is inconsistent at index {mismatch_index}")
         return {
             "format": "cloudops-audit-chain-v1",
             "algorithm": "sha256",

@@ -176,3 +176,78 @@ def test_sqlalchemy_tenant_reads_fail_closed_without_tenant_identity(shared_data
         assert trail.get_events(tenant_scoped=True) == []
     finally:
         trail.close()
+
+
+
+def test_sqlalchemy_audit_chain_detects_deleted_tail_against_persisted_head(shared_database_url):
+    trail = PersistentAuditTrail(shared_database_url)
+    try:
+        _record(trail, 1)
+        _record(trail, 2)
+        engine = create_engine(shared_database_url, future=True)
+        try:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("DELETE FROM audit_events WHERE sequence = 2")
+                )
+        finally:
+            engine.dispose()
+
+        result = trail.get_integrity_diagnostics()
+        assert (result.valid, result.event_count, result.first_invalid_index) == (
+            False, 1, 1
+        )
+        with pytest.raises(ValueError, match="head is inconsistent"):
+            trail.get_verifiable_export()
+    finally:
+        trail.close()
+
+
+def test_sqlalchemy_audit_chain_export_rejects_head_hash_mismatch(shared_database_url):
+    trail = PersistentAuditTrail(shared_database_url)
+    try:
+        _record(trail, 1)
+        engine = create_engine(shared_database_url, future=True)
+        try:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "UPDATE audit_chain_state SET last_hash = :bad "
+                        "WHERE singleton_id = 1"
+                    ),
+                    {"bad": "0" * 64},
+                )
+        finally:
+            engine.dispose()
+
+        result = trail.get_integrity_diagnostics()
+        assert result.valid is False
+        assert result.first_invalid_index == 0
+        with pytest.raises(ValueError, match="head is inconsistent"):
+            trail.get_verifiable_export()
+    finally:
+        trail.close()
+
+
+def test_sqlalchemy_audit_chain_detects_sequence_gap(shared_database_url):
+    trail = PersistentAuditTrail(shared_database_url)
+    try:
+        _record(trail, 1)
+        _record(trail, 2)
+        _record(trail, 3)
+        engine = create_engine(shared_database_url, future=True)
+        try:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("DELETE FROM audit_events WHERE sequence = 2")
+                )
+        finally:
+            engine.dispose()
+
+        result = trail.get_integrity_diagnostics()
+        assert result.valid is False
+        assert result.first_invalid_index == 1
+        with pytest.raises(ValueError, match="invalid at index 1"):
+            trail.get_verifiable_export()
+    finally:
+        trail.close()
