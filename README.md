@@ -3,10 +3,10 @@
 CloudOps AI is a cloud operations platform designed to help monitor,
 analyze, and manage cloud infrastructure through a secured browser console and API.
 
-## Latest verification (2026-12-13)
+## Latest verification (2026-12-14)
 
-- `main` commit: [`70369a6`](https://github.com/vedantoncloud/CloudOps-AI/commit/70369a6bc5d1dd14c633f03114880dc743644027).
-- Post-merge CI: [run #49093955676](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49093955676), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
+- `main` commit: [`ef71ae3`](https://github.com/vedantoncloud/CloudOps-AI/commit/ef71ae34ee513b4be757b1146e4d8746eb04f5cc).
+- Post-merge CI: [run #49181435216](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49181435216), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
 - PR #219 clarifies the shared-account S3 discovery requirement for `s3:GetBucketTagging`; bucket-object and configuration permissions remain scoped separately.
 - Infrastructure mutations remain disabled; CI does not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
 
@@ -64,8 +64,8 @@ static assets load publicly so users can enter a bearer token; operational API
 routes remain protected by the existing authentication, role, and tenant
 middleware. The token is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `70369a6` (through PR #219). Its post-merge CI run
-[#49093955676](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49093955676)
+The verified `main` commit is `ef71ae3` (through PR #219). Its post-merge CI run
+[#49181435216](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49181435216)
 completed successfully with all five jobs: backend tests and
 production-container smoke tests, MySQL 8.4 migrations and MySQL-backed
 production-container smoke tests, the pinned dependency audit, and the
