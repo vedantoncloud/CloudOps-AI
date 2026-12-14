@@ -230,19 +230,39 @@ class PersistentAuditTrail(AuditTrail):
         """Read ordered events and the shared chain head from one DB snapshot."""
         if self._engine is not None:
             with self._engine.connect() as connection:
-                with connection.begin():
-                    rows = connection.execute(
-                        text(
-                            "SELECT sequence, event_json, event_hash "
-                            "FROM audit_events ORDER BY sequence"
-                        )
-                    ).mappings().all()
-                    state = connection.execute(
-                        text(
-                            "SELECT last_sequence, last_hash FROM audit_chain_state "
-                            "WHERE singleton_id = 1"
-                        )
-                    ).mappings().one()
+                if self._engine.dialect.name == "sqlite":
+                    # sqlite3's legacy transaction mode does not BEGIN on SELECT;
+                    # issue it explicitly so both reads share one snapshot.
+                    connection.exec_driver_sql("BEGIN")
+                    try:
+                        rows = connection.execute(
+                            text(
+                                "SELECT sequence, event_json, event_hash "
+                                "FROM audit_events ORDER BY sequence"
+                            )
+                        ).mappings().all()
+                        state = connection.execute(
+                            text(
+                                "SELECT last_sequence, last_hash FROM audit_chain_state "
+                                "WHERE singleton_id = 1"
+                            )
+                        ).mappings().one()
+                    finally:
+                        connection.rollback()
+                else:
+                    with connection.begin():
+                        rows = connection.execute(
+                            text(
+                                "SELECT sequence, event_json, event_hash "
+                                "FROM audit_events ORDER BY sequence"
+                            )
+                        ).mappings().all()
+                        state = connection.execute(
+                            text(
+                                "SELECT last_sequence, last_hash FROM audit_chain_state "
+                                "WHERE singleton_id = 1"
+                            )
+                        ).mappings().one()
             return rows, state
 
         with self._lock, observed_sqlite_connection(self._connect, "audit_events") as connection:
