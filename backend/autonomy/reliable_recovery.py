@@ -56,7 +56,7 @@ class ReliableRecoveryBoundary:
                 "failure": {
                     "stage": "verification_or_recovery",
                     "exception_type": type(exc).__name__,
-                    "message": str(exc),
+                    "error_code": "recovery_failed",
                 },
                 "action_id": getattr(action, "action_id", None),
                 "action_status": getattr(getattr(action, "status", None), "value", getattr(action, "status", None)),
