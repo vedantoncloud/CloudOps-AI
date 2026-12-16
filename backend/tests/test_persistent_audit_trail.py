@@ -156,3 +156,39 @@ def test_audit_clear_does_not_release_execution_claims(tmp_path):
     trail.clear()
 
     assert trail.claim_action_execution("action-1") is False
+
+
+
+def test_legacy_sqlite_detects_deleted_tail_event_against_autoincrement_sequence(tmp_path):
+    database = tmp_path / "deleted-tail.db"
+    trail = PersistentAuditTrail(database)
+    record(trail, "action-1")
+    record(trail, "action-2")
+
+    with sqlite3.connect(database) as connection:
+        connection.execute("DELETE FROM audit_events WHERE sequence = 2")
+
+    result = trail.get_integrity_diagnostics()
+    assert (result.valid, result.event_count, result.first_invalid_index) == (
+        False,
+        1,
+        1,
+    )
+    with pytest.raises(ValueError, match="head is inconsistent"):
+        trail.get_verifiable_export()
+
+
+def test_legacy_sqlite_detects_all_events_deleted_without_clear(tmp_path):
+    database = tmp_path / "deleted-all.db"
+    trail = PersistentAuditTrail(database)
+    record(trail, "action-1")
+
+    with sqlite3.connect(database) as connection:
+        connection.execute("DELETE FROM audit_events")
+
+    result = trail.get_integrity_diagnostics()
+    assert (result.valid, result.event_count, result.first_invalid_index) == (
+        False,
+        0,
+        0,
+    )
