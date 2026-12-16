@@ -3,7 +3,10 @@ from unittest.mock import Mock
 import pytest
 
 from autonomy.provider_registry import ProviderRegistry
-from autonomy.resource_discovery import ResourceDiscovery
+from autonomy.resource_discovery import (
+    ResourceDiscovery,
+    ResourceProviderUnavailable,
+)
 
 
 @pytest.mark.parametrize(
@@ -109,9 +112,11 @@ def test_unknown_single_mapping_shapes_are_ignored(response):
     registry = ProviderRegistry()
     registry.register(provider)
 
-    resources = ResourceDiscovery(registry).list_resources(
-        "aws",
-        "ec2",
-    )
-
-    assert resources == []
+    if response == {"unexpected": "shape"}:
+        with pytest.raises(
+            ResourceProviderUnavailable,
+            match="Malformed provider inventory response",
+        ):
+            ResourceDiscovery(registry).list_resources("aws", "ec2")
+    else:
+        assert ResourceDiscovery(registry).list_resources("aws", "ec2") == []
