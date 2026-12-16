@@ -8,7 +8,7 @@ from autonomy.reliable_recovery import ReliableRecoveryBoundary
 
 class FailingCoordinator:
     def verify_and_recover(self, action, execution_result, *, rollback_successful=True):
-        raise RuntimeError("recovery unavailable")
+        raise RuntimeError("https://internal.example/?access_token=do-not-expose")
 
 
 class CompletedCoordinator:
@@ -27,6 +27,10 @@ def test_recovery_exception_becomes_explicit_failure():
     assert result.evidence["run_id"] == "run-001"
     assert result.evidence["failure"]["stage"] == "verification_or_recovery"
     assert result.evidence["failure"]["exception_type"] == "RuntimeError"
+    assert result.evidence["failure"]["error_code"] == "recovery_failed"
+    assert "message" not in result.evidence["failure"]
+    assert "internal.example" not in str(result.evidence)
+    assert "do-not-expose" not in str(result.evidence)
 
 
 def test_recovery_does_not_retry():
