@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from autonomy.resource_context_pipeline import ResourceContextPipeline
+from autonomy.resource_discovery import ResourceProviderUnavailable
 
 
 @dataclass
@@ -28,6 +29,13 @@ class FakeDiscovery:
             type("Resource", (), {"resource_id": resource_id})()
             for resource_id in self.resource_ids
         ]
+
+
+class FailingDiscovery:
+    def list_resources(self, *, provider, resource_type):
+        raise ResourceProviderUnavailable(
+            "https://internal.example/?access_token=do-not-expose"
+        )
 
 
 def test_pipeline_builds_resource_context():
@@ -82,3 +90,20 @@ def test_pipeline_exposes_governance_result():
     assert result.governance is not None
     assert result.governance.evidence["governance_gate"] == "allow"
     assert result.evidence["policy_decision"] == "allow"
+
+
+def test_pipeline_does_not_expose_provider_exception_text():
+    pipeline = ResourceContextPipeline(discovery=FailingDiscovery())
+
+    result = pipeline.build(
+        provider=FakeProvider(),
+        resource_type="ec2",
+        resource_id="i-123",
+    )
+
+    assert result.discovered is False
+    assert result.evidence["discovery_available"] is False
+    assert result.evidence["discovery_error_code"] == "provider_unavailable"
+    assert "discovery_error" not in result.evidence
+    assert "internal.example" not in str(result.evidence)
+    assert "do-not-expose" not in str(result.evidence)
