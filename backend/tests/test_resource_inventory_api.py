@@ -281,3 +281,29 @@ def test_token_tenant_inventory_filters_s3_using_verified_provider_tags():
         "CloudOpsTenantId": "account-a"
     }
     assert service.get_s3_bucket_tags.call_count == 3
+
+
+@pytest.mark.parametrize(
+    "malformed_response",
+    [None, "invalid-response", 42, {"unexpected": "shape"}],
+)
+def test_inventory_malformed_provider_response_returns_sanitized_503(
+    malformed_response,
+):
+    class MalformedProvider(FakeProvider):
+        def get_ec2_instances(self):
+            return malformed_response
+
+    if provider_registry.has("aws"):
+        provider_registry.unregister("aws")
+    provider_registry.register(MalformedProvider())
+
+    app = FastAPI()
+    app.include_router(router)
+    response = TestClient(app).get(
+        "/autonomy/resources?provider=aws&resource_type=ec2"
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Resource inventory is unavailable"
+    assert "invalid-response" not in response.text

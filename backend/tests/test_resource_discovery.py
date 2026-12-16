@@ -3,7 +3,11 @@ from unittest.mock import Mock
 import pytest
 
 from autonomy.provider_registry import ProviderRegistry
-from autonomy.resource_discovery import DiscoveredResource, ResourceDiscovery
+from autonomy.resource_discovery import (
+    DiscoveredResource,
+    ResourceDiscovery,
+    ResourceProviderUnavailable,
+)
 
 
 def make_registry(provider_name="aws"):
@@ -139,7 +143,7 @@ def test_resource_attributes_are_preserved():
         {"unexpected": "shape"},
     ],
 )
-def test_malformed_provider_response_returns_empty_list(
+def test_malformed_provider_response_is_unavailable(
     resource_type,
     malformed_response,
 ):
@@ -150,9 +154,8 @@ def test_malformed_provider_response_returns_empty_list(
     else:
         provider.get_s3_buckets.return_value = malformed_response
 
-    resources = ResourceDiscovery(registry).list_resources(
-        "aws",
-        resource_type,
-    )
-
-    assert resources == []
+    with pytest.raises(
+        ResourceProviderUnavailable,
+        match="Malformed provider inventory response",
+    ):
+        ResourceDiscovery(registry).list_resources("aws", resource_type)
