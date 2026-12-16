@@ -59,7 +59,7 @@ class ResourceContextPipeline:
         resource_type: str,
         resource_id: str,
     ) -> ResourceContextPipelineResult:
-        discovery_error: str | None = None
+        discovery_error_code: str | None = None
 
         try:
             discovered_resources = self.discovery.list_resources(
@@ -71,12 +71,16 @@ class ResourceContextPipeline:
                 for resource in discovered_resources
             )
         except (AttributeError, KeyError, ValueError, ResourceProviderUnavailable) as exc:
-            # Some provider test doubles / adapters intentionally implement
-            # only read-only observation. Do not let optional inventory
-            # capabilities prevent governance and decision evaluation.
+            # Discovery is advisory. Record only a stable category: provider
+            # exception text may contain endpoints, request data, or secrets.
             discovered_resources = []
             discovered = False
-            discovery_error = str(exc)
+            if isinstance(exc, ResourceProviderUnavailable):
+                discovery_error_code = "provider_unavailable"
+            elif isinstance(exc, AttributeError):
+                discovery_error_code = "discovery_capability_unavailable"
+            else:
+                discovery_error_code = "invalid_discovery_response"
 
         governance = self.governance_gate.evaluate(
             provider=provider,
@@ -112,9 +116,9 @@ class ResourceContextPipeline:
             "pipeline_outcome": outcome,
         }
 
-        if discovery_error is not None:
+        if discovery_error_code is not None:
             evidence["discovery_available"] = False
-            evidence["discovery_error"] = discovery_error
+            evidence["discovery_error_code"] = discovery_error_code
         else:
             evidence["discovery_available"] = True
             evidence["discovered_resource_count"] = len(discovered_resources)
