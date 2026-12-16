@@ -165,6 +165,7 @@ class GovernedAutonomousRun:
         except Exception as exc:
             # The run has crossed the lifecycle boundary, so an exception must
             # become an explicit failed run rather than an apparent success.
+            # Never expose provider or internal exception text in API evidence.
             # No retry is performed here; recovery/rollback remains governed by
             # the existing lifecycle/recovery components.
             evidence["execution_flow"] = "lifecycle_failed"
@@ -172,7 +173,7 @@ class GovernedAutonomousRun:
             evidence["failure"] = {
                 "stage": "autonomous_lifecycle",
                 "exception_type": type(exc).__name__,
-                "message": str(exc),
+                "error_code": "lifecycle_execution_failed",
             }
             evidence["trace"]["failure_stage"] = "autonomous_lifecycle"
 
