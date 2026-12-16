@@ -271,7 +271,14 @@ class PersistentAuditTrail(AuditTrail):
                 "SELECT sequence, event_json, event_hash "
                 "FROM audit_events ORDER BY sequence"
             ).fetchall()
-        return rows, None
+            sequence_row = connection.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name = 'audit_events'"
+            ).fetchone()
+            state = {
+                "last_sequence": int(sequence_row["seq"]) if sequence_row else 0,
+                "last_hash": None,
+            }
+        return rows, state
 
     @staticmethod
     def _head_mismatch_index(rows, state, final_hash: str) -> int | None:
@@ -281,7 +288,8 @@ class PersistentAuditTrail(AuditTrail):
         stored_sequence = int(state["last_sequence"])
         if stored_sequence != expected_sequence:
             return min(stored_sequence, expected_sequence)
-        if state["last_hash"] != final_hash:
+        stored_hash = state["last_hash"]
+        if stored_hash is not None and stored_hash != final_hash:
             return max(0, expected_sequence - 1)
         return None
 
