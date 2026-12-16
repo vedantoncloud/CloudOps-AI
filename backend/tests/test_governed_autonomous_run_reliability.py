@@ -83,13 +83,17 @@ def test_failure_preserves_run_id():
 
 
 def test_failure_contains_safe_exception_evidence():
-    result = _run(FailingLifecycle(ValueError("invalid execution state")))
+    secret_text = "https://internal.example/?access_token=do-not-expose"
+    result = _run(FailingLifecycle(ValueError(secret_text)))
 
     failure = result.evidence["failure"]
 
     assert failure["stage"] == "autonomous_lifecycle"
     assert failure["exception_type"] == "ValueError"
-    assert failure["message"] == "invalid execution state"
+    assert failure["error_code"] == "lifecycle_execution_failed"
+    assert "message" not in failure
+    assert secret_text not in str(result.evidence)
+    assert "do-not-expose" not in str(result.evidence)
     assert result.evidence["execution_flow"] == "lifecycle_failed"
     assert result.evidence["lifecycle_outcome"] == "failed"
 
