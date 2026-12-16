@@ -59,6 +59,7 @@ class ResourceDiscovery:
 
         if isinstance(raw, dict) and raw.get("status") == "unhealthy":
             raise ResourceProviderUnavailable
+        self._validate_response_shape(raw, normalized_type)
 
         if normalized_type == "ec2":
             items = self._extract_items(
@@ -115,6 +116,63 @@ class ResourceDiscovery:
             )
 
         return result
+
+    @classmethod
+    def _validate_response_shape(cls, raw: Any, resource_type: str) -> None:
+        """Reject malformed inventory envelopes instead of reporting false emptiness."""
+        if isinstance(raw, list):
+            return
+        if not isinstance(raw, dict):
+            raise ResourceProviderUnavailable("Malformed provider inventory response")
+
+        if resource_type == "ec2" and "Reservations" in raw:
+            reservations = raw["Reservations"]
+            if not isinstance(reservations, list):
+                raise ResourceProviderUnavailable("Malformed provider inventory response")
+            for reservation in reservations:
+                if not isinstance(reservation, dict):
+                    continue
+                instances = reservation.get("Instances")
+                if instances is not None and not isinstance(instances, list):
+                    raise ResourceProviderUnavailable("Malformed provider inventory response")
+            return
+
+        keys = (
+            ("resources", "instances", "Instances")
+            if resource_type == "ec2"
+            else ("resources", "buckets", "Buckets")
+        )
+        present = [key for key in keys if key in raw]
+        if present:
+            for key in present:
+                value = raw[key]
+                if isinstance(value, list):
+                    continue
+                if isinstance(value, dict) and (
+                    not value or all(isinstance(item, dict) for item in value.values())
+                ):
+                    continue
+                raise ResourceProviderUnavailable("Malformed provider inventory response")
+            return
+
+        if not raw:
+            return
+
+        identifier_keys = {
+            "resource_id",
+            "id",
+            "instance_id",
+            "InstanceId",
+            "bucket_name",
+            "name",
+            "Name",
+        }
+        if identifier_keys.intersection(raw):
+            return
+        if all(isinstance(value, dict) for value in raw.values()):
+            return
+
+        raise ResourceProviderUnavailable("Malformed provider inventory response")
 
     @staticmethod
     def _extract_items(raw: Any, keys: tuple[str, ...]) -> list[Any]:
