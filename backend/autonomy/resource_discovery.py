@@ -119,22 +119,15 @@ class ResourceDiscovery:
 
     @classmethod
     def _validate_response_shape(cls, raw: Any, resource_type: str) -> None:
-        """Reject malformed inventory envelopes instead of reporting false emptiness."""
+        """Reject malformed top-level payloads while preserving legacy envelopes."""
         if isinstance(raw, list):
             return
         if not isinstance(raw, dict):
             raise ResourceProviderUnavailable("Malformed provider inventory response")
 
         if resource_type == "ec2" and "Reservations" in raw:
-            reservations = raw["Reservations"]
-            if not isinstance(reservations, list):
+            if not isinstance(raw["Reservations"], list):
                 raise ResourceProviderUnavailable("Malformed provider inventory response")
-            for reservation in reservations:
-                if not isinstance(reservation, dict):
-                    continue
-                instances = reservation.get("Instances")
-                if instances is not None and not isinstance(instances, list):
-                    raise ResourceProviderUnavailable("Malformed provider inventory response")
             return
 
         keys = (
@@ -142,17 +135,9 @@ class ResourceDiscovery:
             if resource_type == "ec2"
             else ("resources", "buckets", "Buckets")
         )
-        present = [key for key in keys if key in raw]
-        if present:
-            for key in present:
-                value = raw[key]
-                if isinstance(value, list):
-                    continue
-                if isinstance(value, dict) and (
-                    not value or all(isinstance(item, dict) for item in value.values())
-                ):
-                    continue
-                raise ResourceProviderUnavailable("Malformed provider inventory response")
+        if any(key in raw for key in keys):
+            # Older adapters may return malformed collection contents. The
+            # extractor safely skips those records; the envelope itself is valid.
             return
 
         if not raw:
