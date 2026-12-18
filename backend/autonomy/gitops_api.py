@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from autonomy.audit_api import audit_trail
 from autonomy.gitops import GitOpsChangeStatus, GitOpsEngine
-from autonomy.gitops_registry import GitOpsChangeSetRegistry
+from autonomy.gitops_registry import GitOpsChangeSetRegistry, GitOpsConflictError
 
 
 router = APIRouter(
@@ -273,6 +273,12 @@ def approve_gitops_change(
             detail=str(exc),
         ) from exc
 
+    except GitOpsConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
+
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
@@ -309,6 +315,12 @@ def reject_gitops_change(
     except KeyError as exc:
         raise HTTPException(
             status_code=404,
+            detail=str(exc),
+        ) from exc
+
+    except GitOpsConflictError as exc:
+        raise HTTPException(
+            status_code=409,
             detail=str(exc),
         ) from exc
 
@@ -351,6 +363,12 @@ def apply_gitops_change(
             applied_changes=result.applied_changes,
             message=result.message,
         )
+
+    except GitOpsConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
 
     except KeyError as exc:
         raise HTTPException(
@@ -398,6 +416,12 @@ def verify_gitops_change(
     except KeyError as exc:
         raise HTTPException(
             status_code=404,
+            detail=str(exc),
+        ) from exc
+
+    except GitOpsConflictError as exc:
+        raise HTTPException(
+            status_code=409,
             detail=str(exc),
         ) from exc
 
