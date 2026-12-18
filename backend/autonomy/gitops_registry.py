@@ -21,6 +21,10 @@ from autonomy.gitops import (
 )
 
 
+class GitOpsConflictError(ValueError):
+    """Raised when a GitOps change was concurrently modified by another worker."""
+
+
 class GitOpsChangeSetRegistry:
     """Thread-safe GitOps registry with SQLite and opt-in shared SQL storage."""
 
@@ -299,7 +303,7 @@ class GitOpsChangeSetRegistry:
         if row is None:
             raise KeyError(f"GitOps change set not found: {change_set.change_id}")
         if row[0] != self._encode(previous) or row[1] != self._tenant_id(previous):
-            raise ValueError(
+            raise GitOpsConflictError(
                 "GitOps change set was modified by another worker; reload and retry"
             )
         connection.execute(
