@@ -9,6 +9,7 @@ from auth import AccessControlMiddleware, Principal
 
 from autonomy.gitops import GitOpsChange, GitOpsEngine
 from autonomy.gitops_api import registry, router
+from autonomy.gitops_registry import GitOpsConflictError
 
 
 def make_app(*, auth=True):
@@ -140,6 +141,31 @@ def test_approve_endpoint_changes_status():
 
     assert data["status"] == "approved"
     assert data["approved_by"] == "local-development"
+
+
+
+
+def test_approve_stale_worker_conflict_returns_409(monkeypatch):
+    change_set = make_change_set()
+    registry.register(change_set)
+
+    def raise_conflict(*args, **kwargs):
+        raise GitOpsConflictError(
+            "GitOps change set was modified by another worker; reload and retry"
+        )
+
+    monkeypatch.setattr(registry, "approve", raise_conflict)
+    client = TestClient(make_app())
+
+    response = client.post(
+        f"/autonomy/gitops/changes/{change_set.change_id}/approve",
+        json={"approved_by": "operator"},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "GitOps change set was modified by another worker; reload and retry"
+    )
 
 
 
