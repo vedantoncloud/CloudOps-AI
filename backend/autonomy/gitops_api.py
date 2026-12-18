@@ -318,6 +318,12 @@ def reject_gitops_change(
             detail=str(exc),
         ) from exc
 
+    except GitOpsConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
+
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
@@ -410,6 +416,12 @@ def verify_gitops_change(
     except KeyError as exc:
         raise HTTPException(
             status_code=404,
+            detail=str(exc),
+        ) from exc
+
+    except GitOpsConflictError as exc:
+        raise HTTPException(
+            status_code=409,
             detail=str(exc),
         ) from exc
 
