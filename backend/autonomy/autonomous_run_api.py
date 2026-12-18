@@ -249,5 +249,5 @@ def run_autonomous(payload: AutonomousRunRequest, request: Request) -> dict[str,
             ),
         )
         return _result(result)
-    except (ValueError, PermissionError, RuntimeError) as exc:
+    except (ValueError, PermissionError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

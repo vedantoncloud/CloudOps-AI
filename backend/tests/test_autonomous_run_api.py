@@ -451,6 +451,23 @@ def test_runner_value_error_becomes_bad_request():
     assert response.json()["detail"] == "resource rejected"
 
 
+def test_runner_runtime_error_is_not_reported_as_bad_request():
+    class ErrorRunner(FakeRunner):
+        def run(self, **kwargs):
+            raise RuntimeError("internal lifecycle invariant detail")
+
+    app = FastAPI()
+    app.add_middleware(AccessControlMiddleware, mode="development", tokens={})
+    app.include_router(api.router)
+    api.runner = ErrorRunner("completed")
+    client = TestClient(app, raise_server_exceptions=False)
+
+    response = client.post("/autonomy/run", json=payload())
+
+    assert response.status_code == 500
+    assert "internal lifecycle invariant detail" not in response.text
+
+
 def test_token_authenticated_reviewer_identity_overrides_forged_claims():
     fake = FakeRunner("completed")
     client = make_tenant_client(fake)
