@@ -471,7 +471,7 @@ def evaluate_plan(action_id: str, request: Request):
     old_requires_approval = action.requires_approval
     try:
         evaluated = policy_engine.evaluate(action)
-    except (ValueError, TypeError) as exc:
+    except ValueError as exc:
         action.status = old_status
         action.requires_approval = old_requires_approval
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -610,7 +610,7 @@ def execute_plan(
         )
     except PermissionError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except (ValueError, TypeError) as exc:
+    except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     try:
