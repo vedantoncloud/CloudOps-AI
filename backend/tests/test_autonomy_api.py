@@ -3,6 +3,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from autonomy.action_models import ActionStatus, ActionTarget, ActionPlan, RiskLevel
+from autonomy import api as autonomy_api
 from main import app
 
 
@@ -179,3 +180,20 @@ def test_unknown_action_id_returns_404():
     response = client.post("/autonomy/plans/act-does-not-exist/evaluate")
 
     assert response.status_code == 404
+
+
+def test_evaluate_internal_type_error_returns_sanitized_500(monkeypatch):
+    plan = _plan()
+    autonomy_api._plan_registry[plan.action_id] = plan
+    monkeypatch.setattr(
+        autonomy_api.policy_engine,
+        "evaluate",
+        lambda action: (_ for _ in ()).throw(TypeError("sensitive internal detail")),
+    )
+
+    response = client.post(f"/autonomy/plans/{plan.action_id}/evaluate")
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Internal server error"
+    assert "sensitive internal detail" not in response.text
+    assert plan.status == ActionStatus.PLANNED
