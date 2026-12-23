@@ -166,3 +166,19 @@ def test_execute_returns_execution_details():
     assert execution["details"]["action_type"] == action.action_type
     assert execution["details"]["resource_type"] == "ec2"
     assert execution["details"]["resource_id"] == "i-test-execution"
+
+
+def test_execute_internal_type_error_returns_sanitized_500(monkeypatch):
+    action = create_approved_action()
+    monkeypatch.setattr(
+        autonomy_api.action_executor,
+        "execute",
+        lambda *args, **kwargs: (_ for _ in ()).throw(TypeError("sensitive internal detail")),
+    )
+
+    response = client.post(f"/autonomy/plans/{action.action_id}/execute")
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Internal server error"
+    assert "sensitive internal detail" not in response.text
+    assert action.status is ActionStatus.APPROVED
