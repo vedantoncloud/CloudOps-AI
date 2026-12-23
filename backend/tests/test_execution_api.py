@@ -176,7 +176,8 @@ def test_execute_internal_type_error_returns_sanitized_500(monkeypatch):
         lambda *args, **kwargs: (_ for _ in ()).throw(TypeError("sensitive internal detail")),
     )
 
-    response = client.post(f"/autonomy/plans/{action.action_id}/execute")
+    error_client = TestClient(app, raise_server_exceptions=False)
+    response = error_client.post(f"/autonomy/plans/{action.action_id}/execute")
 
     assert response.status_code == 500
     assert response.json()["detail"] == "Internal server error"
