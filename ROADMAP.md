@@ -1,12 +1,13 @@
 # CloudOps AI Roadmap
 
-**Repository audit:** 2026-12-29, refreshed after PRs #230–#237.
-The latest merged `main` commit is `065174e` (PR #237). PR #237 CI run
-[#52487822819](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52487822819)
-passed all five jobs, including a QEMU-emulated ARM64 production-container
-runtime smoke test. The main-branch post-merge CI run
-[#52488733649](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52488733649)
-was still running at this update. ARM64 validation is emulated, not native
+**Repository audit:** 2026-12-29, refreshed after PRs #230–#239.
+The latest merged `main` commit is `e075f99` (PR #239). PR #239 CI run
+[#52494159178](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52494159178)
+passed all five jobs, including the QEMU-emulated ARM64 production-container
+smoke test with an expanded healthcheck startup grace period. Main-branch
+post-merge CI run [#52495159621](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52495159621)
+also passed all five jobs: backend tests, MySQL migrations, dependency audit,
+critical Ruff, and baseline Ruff. ARM64 validation is emulated, not native
 hardware. Live hosting, production token lifecycle, deployment-level
 multi-replica behavior, and a MySQL restore rehearsal remain unverified.
 
