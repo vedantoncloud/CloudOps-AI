@@ -1,22 +1,9 @@
 # CloudOps AI Roadmap
 
-**Repository audit:** 2026-12-14, refreshed after PR #219 and the latest documentation verification.
-This roadmap tracks **7 delivery outcomes**, including completed and
-partially complete items; current status is stated in each outcome. The
-latest verified `main` commit, `ef71ae3`, passed
-all five jobs in post-merge CI run
-[#49093955676](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49093955676):
-backend tests and production-container smoke tests, MySQL 8.4 migrations and
-MySQL-backed production-container smoke tests, the pinned dependency audit,
-and the critical and baseline Ruff checks. Recent container-security changes
-remove Python build tooling from the runtime image (PR #189), apply the
-available Debian zstd security update (PR #190), and ensure CI builds pull
-fresh base images (PR #191). The weekly report-only Trivy scan remains
-scheduled separately. MySQL integration coverage includes independent-process
-writes, tenant-scoped reads across two API workers, and Action Plan/GitOps
-persistence after restarting a worker process. These checks validate CI
-behavior; they are not evidence of a live AWS production rollout, a live
-multi-replica deployment, or a MySQL restore rehearsal.
+**Repository audit:** 2026-12-29, refreshed after PRs #230–#234.
+The latest verified `main` commit, `4aef2b7`, passed all five jobs in post-merge CI run [#52482043529](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52482043529): backend tests, MySQL migrations, dependency audit, critical Ruff, and Ruff baseline. Recent changes fixed corrupted Unicode fallback/loading text in the operations console (PR #230), added QEMU/Buildx ARM64 production-image build verification (PR #231), and refreshed the verification record (PR #232). Bearer-token configuration now enforces RFC 6750 token syntax (PR #233), with an HTTP test-fixture correction for non-ASCII header transport (PR #234). The ARM64 check verifies image build compatibility only; it does not establish native ARM64 runtime behavior.
+
+These CI results validate repository checks, not a live AWS production rollout, hosted HTTPS deployment, production token lifecycle, real multi-replica operation, or a MySQL backup/restore rehearsal. AWS infrastructure remains read-only and no paid resources have been provisioned. PR #155 remains open and untouched pending its separate review.
 
 **Portfolio, recovery, and documentation update:** 2026-12-13. PR #219 clarifies the S3 shared-account bucket-tag discovery permission: the current inventory calls `s3:GetBucketTagging` for every candidate returned by `s3:ListAllMyBuckets`, so a denied candidate tag lookup fails the inventory closed. Keep object and configuration reads scoped to assigned buckets. PR #217 refreshes verification documentation through PR #216; PR #218 corrects its current verification baseline. PR #219's post-merge main CI run #49093955676 passed all five jobs on `70369a6`; the latest documentation commit `ef71ae3` also passed all five jobs in CI run #49181435216. PR #209 adds a public fictional read-only demo workspace with no AWS connectivity. PR #210 adds platform-administrator-only startup and current-state recovery diagnostics; the inspection is read-only and does not automatically resume or execute operations. PR #211 makes only the console HTML/CSS/JavaScript shell public so token-mode users can reach the in-page bearer-token form; operational API routes remain protected. PR #212 corrects the shared SQL migration test environment without changing runtime behavior. PR #213 refreshes the project status documentation. PR #214 fixes verified S3 bucket ownership-tag enrichment and fails closed on unhealthy tag responses. PR #215 distinguishes rollback validation from an actual infrastructure rollback. PR #216 adds an API-level S3 inventory tenant-isolation regression test using the AWS provider adapter. Post-merge CI for `409cc80` passed all five required jobs in run [#48988273600](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/48988273600). These CI results do not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
 
@@ -66,7 +53,7 @@ Focused GitOps persistence, API, attribution, and readiness regression tests pas
 
 ## Current state
 
-CloudOps AI is a FastAPI backend with AWS EC2/S3 inventory and insight routes, planning and governance systems, approval workflows, dry-run execution, recovery, provider abstractions, and audit capabilities. The history shows sustained feature and hardening work, especially around persistent audit idempotency/reconciliation, governance contracts, and audit integrity. There are **305 `test_*.py` modules** under `backend/tests`; this is a file count, not a test-case count. The latest verified `main` CI run on 2026-12-14 (commit `ef71ae3`, run [#49181435216](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49181435216)) passed all five required jobs: backend tests, MySQL 8.4 migrations and production-container smoke tests, dependency auditing, and critical/baseline Ruff checks.
+CloudOps AI is a FastAPI backend with AWS EC2/S3 inventory and insight routes, planning and governance systems, approval workflows, dry-run execution, recovery, provider abstractions, and audit capabilities. The history shows sustained feature and hardening work, especially around persistent audit idempotency/reconciliation, governance contracts, and audit integrity. There are **305 `test_*.py` modules** under `backend/tests`; this is a file count, not a test-case count. The latest verified `main` CI run on 2026-12-29 (commit `4aef2b7`, run [#52482043529](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52482043529)) passed all five required jobs: backend tests, MySQL migrations, dependency auditing, and critical/baseline Ruff checks.
 
 Recent commits added configurable bearer-token access control, admin-only audit diagnostics, autonomous-run audit attribution, provider-neutral resource tenant filtering, and tenant filtering for EC2 inventory/summary/detail and aggregate insights. In token mode, the `CloudOpsTenantId` tag scopes provider-neutral `/autonomy/resources` inventory/governance, EC2 inventory/summary/detail/aggregate insights, and direct S3 bucket inventory/detail/object/insight routes. S3 bucket access fails closed when its ownership tag cannot be read; deployments need `s3:GetBucketTagging` for those checks. Tenant users also receive sanitized responses from AWS status and service health checks; admins retain diagnostics. The AWS client/account context is shared rather than selected by tenant. Development remains the default environment and authentication mode, but `CLOUDOPS_ENV=production` now requires token mode and a nonempty token registry at startup. Tokens and claim validation exist; token issuance, rotation, revocation, and federation remain upstream responsibilities. Autonomous-run events include the authenticated subject; attribution is not consistently wired through other operations.
 
