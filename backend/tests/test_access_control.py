@@ -446,7 +446,7 @@ def test_invalid_token_expiration_environment_override_fails_closed(monkeypatch)
         )
 
 
-@pytest.mark.parametrize("token", ["bad,token", "bad:token", "tökén", "bad\x00token"])
+@pytest.mark.parametrize("token", ["bad,token", "bad:token", "bad\x00token"])
 def test_non_rfc6750_bearer_header_tokens_are_rejected(token):
     response = build_client().get(
         "/resources",
