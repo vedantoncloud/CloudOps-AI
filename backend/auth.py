@@ -203,7 +203,8 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
             if (
                 separator
                 and scheme.lower() == b"bearer"
-                and _BEARER_TOKEN_PATTERN.fullmatch(token.decode("ascii", errors="ignore"))
+                and token.isascii()
+                and _BEARER_TOKEN_PATTERN.fullmatch(token.decode("ascii"))
             ):
                 principal = self.tokens.get(token.decode("ascii"))
         if principal is None or (
