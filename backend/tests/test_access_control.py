@@ -311,12 +311,15 @@ def test_unexpired_bearer_token_remains_accepted():
     assert response.json() == {"subject": "alice", "tenant_id": "account-a"}
 
 
-@pytest.mark.parametrize("token", ["bad token", "bad\ttoken", "bad\ntoken"])
+@pytest.mark.parametrize(
+    "token",
+    ["bad token", "bad\ttoken", "bad\ntoken", "bad,token", "bad:token", "tökén", "bad\x00token"],
+)
 def test_token_registry_rejects_credentials_that_cannot_be_sent_as_bearer_tokens(token):
     import json
     raw = json.dumps({token: {"subject": "alice", "role": "reader", "tenant_id": "account-a"}})
 
-    with pytest.raises(RuntimeError, match="contain no whitespace"):
+    with pytest.raises(RuntimeError, match="RFC 6750 bearer-token characters"):
         load_token_registry(raw)
 
 @pytest.mark.parametrize("raw", [
@@ -441,3 +444,14 @@ def test_invalid_token_expiration_environment_override_fails_closed(monkeypatch)
             tokens=TOKENS,
             environment="production",
         )
+
+
+@pytest.mark.parametrize("token", ["bad,token", "bad:token", "tökén", "bad\x00token"])
+def test_non_rfc6750_bearer_header_tokens_are_rejected(token):
+    response = build_client().get(
+        "/resources",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
