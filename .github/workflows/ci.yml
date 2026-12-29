@@ -89,7 +89,9 @@ jobs:
           fi
 
           docker_healthy=0
-          for attempt in $(seq 1 20); do
+          # ARM64 startup under QEMU is materially slower than native execution.
+          # Allow the image healthcheck its configured 60-second start period.
+          for attempt in $(seq 1 90); do
             if [ "$(docker inspect --format='{{.State.Health.Status}}' "$container_name")" = "healthy" ]; then
               docker_healthy=1
               break
