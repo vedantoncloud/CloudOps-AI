@@ -54,14 +54,14 @@ jobs:
           trap 'docker logs "$container_name" || true; docker rm -f "$container_name" >/dev/null 2>&1 || true' EXIT
 
           test "$(docker image inspect --format='{{.Os}}/{{.Architecture}}' cloudops-ai:arm64-ci)" = "linux/arm64"
-          docker run -d --platform linux/arm64 --name "$container_name" \\
-            --read-only \\
-            --tmpfs /tmp:rw,noexec,nosuid,size=16m,mode=1777 \\
-            --cap-drop=ALL \\
-            --security-opt=no-new-privileges:true \\
-            --pids-limit=128 \\
-            -p 127.0.0.1::8000 \\
-            --env "CLOUDOPS_API_TOKENS=${CLOUDOPS_API_TOKENS}" \\
+          docker run -d --platform linux/arm64 --name "$container_name" \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=16m,mode=1777 \
+            --cap-drop=ALL \
+            --security-opt=no-new-privileges:true \
+            --pids-limit=128 \
+            -p 127.0.0.1::8000 \
+            --env "CLOUDOPS_API_TOKENS=${CLOUDOPS_API_TOKENS}" \
             cloudops-ai:arm64-ci
 
           host_port="$(docker port "$container_name" 8000/tcp | awk -F: '{print $NF}')"
@@ -79,8 +79,8 @@ jobs:
           fi
           grep -q '"status":"healthy"' /tmp/cloudops-arm64-health.json
 
-          authenticated_status="$(curl --silent --show-error --output /tmp/cloudops-arm64-authenticated.json --write-out '%{http_code}' \\
-            --header "Authorization: Bearer smoke-token" \\
+          authenticated_status="$(curl --silent --show-error --output /tmp/cloudops-arm64-authenticated.json --write-out '%{http_code}' \
+            --header "Authorization: Bearer smoke-token" \
             "http://127.0.0.1:${host_port}/operations/failures")"
           if [ "$authenticated_status" != "200" ]; then
             cat /tmp/cloudops-arm64-authenticated.json
