@@ -1,7 +1,14 @@
 # CloudOps AI Roadmap
 
-**Repository audit:** 2026-12-29, refreshed after PRs #230–#234.
-The latest verified `main` commit, `4aef2b7`, passed all five jobs in post-merge CI run [#52482043529](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52482043529): backend tests, MySQL migrations, dependency audit, critical Ruff, and Ruff baseline. Recent changes fixed corrupted Unicode fallback/loading text in the operations console (PR #230), added QEMU/Buildx ARM64 production-image build verification (PR #231), and refreshed the verification record (PR #232). Bearer-token configuration now enforces RFC 6750 token syntax (PR #233), with an HTTP test-fixture correction for non-ASCII header transport (PR #234). The ARM64 check verifies image build compatibility only; it does not establish native ARM64 runtime behavior.
+**Repository audit:** 2026-12-29, refreshed after PRs #230–#237.
+The latest merged `main` commit is `065174e` (PR #237). PR #237 CI run
+[#52487822819](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52487822819)
+passed all five jobs, including a QEMU-emulated ARM64 production-container
+runtime smoke test. The main-branch post-merge CI run
+[#52488733649](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52488733649)
+was still running at this update. ARM64 validation is emulated, not native
+hardware. Live hosting, production token lifecycle, deployment-level
+multi-replica behavior, and a MySQL restore rehearsal remain unverified.
 
 These CI results validate repository checks, not a live AWS production rollout, hosted HTTPS deployment, production token lifecycle, real multi-replica operation, or a MySQL backup/restore rehearsal. AWS infrastructure remains read-only and no paid resources have been provisioned. PR #155 remains open and untouched pending its separate review.
 

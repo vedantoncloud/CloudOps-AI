@@ -5,11 +5,11 @@ analyze, and manage cloud infrastructure through a secured browser console and A
 
 ## Latest verification (2026-12-29)
 
-- `main` commit: [`3629ff0`](https://github.com/vedantoncloud/CloudOps-AI/commit/3629ff0202388b7229bfeca2895dba36309eb969).
-- Post-merge CI: [run #52477844569](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52477844569), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
-- PR #230 repairs corrupted Unicode fallback/loading text in the operations console and adds a regression test.
-- PR #231 adds a QEMU/Buildx `linux/arm64` image-build check. This verifies image build compatibility, not native ARM64 runtime behavior.
-- Infrastructure mutations remain disabled; CI does not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
+- Latest merged `main` commit: [`065174e`](https://github.com/vedantoncloud/CloudOps-AI/commit/065174e4ae8b828d7ad90ad7a5b6dbf3baf0d2f9), including PR #237's ARM64 smoke-test shell correction.
+- PR #237 checks: [run #52487822819](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52487822819), all five jobs passed. The backend job built and ran the `linux/arm64` production image under QEMU and passed its container smoke test.
+- Main-branch post-merge CI: [run #52488733649](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52488733649) was still running when this record was updated; it is not yet a completed verification.
+- PR #230 repairs corrupted Unicode fallback/loading text; PR #231 adds ARM64 image-build coverage; PR #236 adds the ARM64 runtime smoke test; PR #237 fixes its shell continuations.
+- ARM64 runtime coverage is QEMU-emulated, not native ARM64 hardware. Infrastructure mutations remain disabled; live AWS hosting, multi-replica deployment, production token lifecycle, and MySQL restore rehearsal remain unverified.
 
 ## Recruiter overview
 
@@ -65,13 +65,14 @@ static assets load publicly so users can enter a bearer token; operational API
 routes remain protected by the existing authentication, role, and tenant
 middleware. The token is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `3629ff0` (through PR #231). Its post-merge CI run
-[#52477844569](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52477844569)
-completed successfully with all five jobs: backend tests and
-production-container smoke tests, MySQL 8.4 migrations and MySQL-backed
-production-container smoke tests, the pinned dependency audit, and the
-critical and baseline Ruff checks. The CI workflow also builds the production
-image for `linux/arm64`; this is a build check, not a native ARM64 runtime test.
+The latest merged `main` commit is `065174e`, including the corrected ARM64
+runtime smoke-test workflow (PRs #236–#237). PR #237's CI run
+[#52487822819](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52487822819)
+passed all five jobs, including a QEMU-emulated `linux/arm64` production
+container startup and authenticated-endpoint smoke test. This is emulated
+runtime coverage, not a native ARM64 hardware test. The main-branch post-merge
+run [#52488733649](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52488733649)
+was still running at the time of this update.
 
 Recent portfolio and reliability milestones include:
 - PR #209: a public, fictional, read-only `/demo` workspace that does not
