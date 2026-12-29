@@ -5,10 +5,10 @@ analyze, and manage cloud infrastructure through a secured browser console and A
 
 ## Latest verification (2026-12-29)
 
-- Latest merged `main` commit: [`065174e`](https://github.com/vedantoncloud/CloudOps-AI/commit/065174e4ae8b828d7ad90ad7a5b6dbf3baf0d2f9), including PR #237's ARM64 smoke-test shell correction.
-- PR #237 checks: [run #52487822819](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52487822819), all five jobs passed. The backend job built and ran the `linux/arm64` production image under QEMU and passed its container smoke test.
-- Main-branch post-merge CI: [run #52488733649](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52488733649) was still running when this record was updated; it is not yet a completed verification.
-- PR #230 repairs corrupted Unicode fallback/loading text; PR #231 adds ARM64 image-build coverage; PR #236 adds the ARM64 runtime smoke test; PR #237 fixes its shell continuations.
+- Latest merged `main` commit: [`e075f99`](https://github.com/vedantoncloud/CloudOps-AI/commit/e075f999f1d62fbd1d26f5ff18a42b7978f2baa6), including PR #239's ARM64 healthcheck startup-grace adjustment.
+- PR #239 checks: [run #52494159178](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52494159178), all five jobs passed. The QEMU-emulated ARM64 production-container smoke test now allows sufficient startup time for the healthcheck.
+- Main-branch post-merge CI: [run #52495159621](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52495159621), all five jobs passed: backend tests, MySQL migrations, dependency audit, critical Ruff, and baseline Ruff.
+- PR #230 repairs corrupted Unicode fallback/loading text; PR #231 adds ARM64 image-build coverage; PRs #236–#237 add and correct ARM64 runtime smoke coverage; PR #239 accommodates emulated startup timing.
 - ARM64 runtime coverage is QEMU-emulated, not native ARM64 hardware. Infrastructure mutations remain disabled; live AWS hosting, multi-replica deployment, production token lifecycle, and MySQL restore rehearsal remain unverified.
 
 ## Recruiter overview
