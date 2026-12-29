@@ -1,15 +1,14 @@
 # CloudOps AI Roadmap
 
-**Repository audit:** 2026-12-29, refreshed after PRs #230–#239.
-The latest merged `main` commit is `e075f99` (PR #239). PR #239 CI run
-[#52494159178](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52494159178)
-passed all five jobs, including the QEMU-emulated ARM64 production-container
-smoke test with an expanded healthcheck startup grace period. Main-branch
-post-merge CI run [#52495159621](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52495159621)
-also passed all five jobs: backend tests, MySQL migrations, dependency audit,
-critical Ruff, and baseline Ruff. ARM64 validation is emulated, not native
-hardware. Live hosting, production token lifecycle, deployment-level
-multi-replica behavior, and a MySQL restore rehearsal remain unverified.
+**Repository audit:** 2026-12-29, refreshed after PR #240.
+The latest merged `main` commit is `ef9e8c3` (PR #240). Main-branch CI run
+[#52498028589](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52498028589)
+passed all five jobs: backend tests (including QEMU ARM64 runtime smoke and
+production-image scan), MySQL 8.4 migrations and production-container smoke,
+dependency audit, critical Ruff, and baseline Ruff. ARM64 validation is
+QEMU-emulated, not native hardware. Live hosting, production token lifecycle,
+deployment-level multi-replica behavior, and a MySQL restore rehearsal remain
+unverified.
 
 These CI results validate repository checks, not a live AWS production rollout, hosted HTTPS deployment, production token lifecycle, real multi-replica operation, or a MySQL backup/restore rehearsal. AWS infrastructure remains read-only and no paid resources have been provisioned. PR #155 remains open and untouched pending its separate review.
 
