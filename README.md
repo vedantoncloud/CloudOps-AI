@@ -3,11 +3,12 @@
 CloudOps AI is a cloud operations platform designed to help monitor,
 analyze, and manage cloud infrastructure through a secured browser console and API.
 
-## Latest verification (2026-12-14)
+## Latest verification (2026-12-29)
 
-- `main` commit: [`ef71ae3`](https://github.com/vedantoncloud/CloudOps-AI/commit/ef71ae34ee513b4be757b1146e4d8746eb04f5cc).
-- Post-merge CI: [run #49181435216](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49181435216), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
-- PR #219 clarifies the shared-account S3 discovery requirement for `s3:GetBucketTagging`; bucket-object and configuration permissions remain scoped separately.
+- `main` commit: [`3629ff0`](https://github.com/vedantoncloud/CloudOps-AI/commit/3629ff0202388b7229bfeca2895dba36309eb969).
+- Post-merge CI: [run #52477844569](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52477844569), all five jobs passed (backend tests, MySQL migrations, dependency audit, Ruff critical, Ruff baseline).
+- PR #230 repairs corrupted Unicode fallback/loading text in the operations console and adds a regression test.
+- PR #231 adds a QEMU/Buildx `linux/arm64` image-build check. This verifies image build compatibility, not native ARM64 runtime behavior.
 - Infrastructure mutations remain disabled; CI does not establish a live AWS deployment, live multi-replica deployment, or MySQL restore rehearsal.
 
 ## Recruiter overview
@@ -64,12 +65,13 @@ static assets load publicly so users can enter a bearer token; operational API
 routes remain protected by the existing authentication, role, and tenant
 middleware. The token is held in page memory and cleared when the page closes.
 
-The verified `main` commit is `ef71ae3` (through PR #219). Its post-merge CI run
-[#49181435216](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/49181435216)
+The verified `main` commit is `3629ff0` (through PR #231). Its post-merge CI run
+[#52477844569](https://github.com/vedantoncloud/CloudOps-AI/actions/runs/52477844569)
 completed successfully with all five jobs: backend tests and
 production-container smoke tests, MySQL 8.4 migrations and MySQL-backed
 production-container smoke tests, the pinned dependency audit, and the
-critical and baseline Ruff checks.
+critical and baseline Ruff checks. The CI workflow also builds the production
+image for `linux/arm64`; this is a build check, not a native ARM64 runtime test.
 
 Recent portfolio and reliability milestones include:
 - PR #209: a public, fictional, read-only `/demo` workspace that does not
