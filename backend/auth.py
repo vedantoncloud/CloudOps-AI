@@ -6,6 +6,7 @@ or persist credentials. Use an upstream identity provider for token lifecycle.
 
 import json
 import os
+import re
 import math
 import time
 from dataclasses import dataclass
@@ -25,6 +26,8 @@ class Principal:
 
 
 ROLE_LEVEL = {"reader": 1, "operator": 2, "admin": 3, "platform_admin": 4}
+# RFC 6750 b64token syntax: visible ASCII token characters, with optional trailing padding.
+_BEARER_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9._~+/-]+=*\Z")
 PUBLIC_PATHS = {
     "/", "/health", "/ready",
     # The console shell contains no tenant data; its API requests remain protected.
@@ -100,10 +103,12 @@ def load_token_registry(raw: str | None = None) -> dict[str, Principal]:
         if (
             not isinstance(token, str)
             or not token
-            or any(character.isspace() for character in token)
+            or not _BEARER_TOKEN_PATTERN.fullmatch(token)
             or not isinstance(claims, dict)
         ):
-            raise RuntimeError("Each API token must be non-empty, contain no whitespace, and map to a claims object")
+            raise RuntimeError(
+                "Each API token must use RFC 6750 bearer-token characters and map to a claims object"
+            )
         subject, role, tenant_id = (claims.get(key) for key in ("subject", "role", "tenant_id"))
         if not all(isinstance(value, str) and value.strip() for value in (subject, role, tenant_id)):
             raise RuntimeError("API token claims require subject, role, and tenant_id")
@@ -198,10 +203,9 @@ class AccessControlMiddleware(BaseHTTPMiddleware):
             if (
                 separator
                 and scheme.lower() == b"bearer"
-                and token
-                and not any(character in token for character in (b" ", b"\t", b"\r", b"\n"))
+                and _BEARER_TOKEN_PATTERN.fullmatch(token.decode("ascii", errors="ignore"))
             ):
-                principal = self.tokens.get(token.decode("latin-1"))
+                principal = self.tokens.get(token.decode("ascii"))
         if principal is None or (
             principal.expires_at is not None and time.time() >= principal.expires_at
         ):
