@@ -242,3 +242,14 @@ def test_console_static_assets_are_served_same_origin():
     assert script.status_code == 200
     assert script.headers["content-type"].startswith("application/javascript")
     assert "function metricChart(title,points,unit)" in script.text
+
+
+def test_console_javascript_uses_clean_unicode_fallbacks_and_status_text():
+    response = console_response(TestClient(app))
+
+    assert response.status_code == 200
+    assert "Ãƒ" not in response.text
+    assert "Ã‚" not in response.text
+    assert "â€¦" not in response.text
+    assert "value??'—'" in response.text
+    assert "Loading governance…" in response.text
