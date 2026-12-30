@@ -119,3 +119,26 @@ def test_reader_cannot_approve_lifecycle_action():
         headers={"Authorization": "Bearer reader-token"},
     )
     assert response.status_code == 403
+
+def test_run_approval_uses_authenticated_actor_and_ignores_forged_reviewer():
+    client = make_client()
+    response = client.post(
+        "/autonomy/lifecycle/run",
+        json=action_payload("run-approval-attribution"),
+        headers={"Authorization": "Bearer operator-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["approval"]["approved_by"] == "operator-1"
+
+    audit = client.get(
+        "/autonomy/lifecycle/run-approval-attribution/audit",
+        headers={"Authorization": "Bearer operator-token"},
+    )
+    assert audit.status_code == 200
+    assert audit.json()["events"]
+    assert all(event["actor_id"] == "operator-1" for event in audit.json()["events"])
+    assert all(
+        event["details"].get("tenant_id") == "tenant-a"
+        for event in audit.json()["events"]
+    )
