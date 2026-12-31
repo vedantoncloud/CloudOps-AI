@@ -186,3 +186,27 @@ def test_reject_plan_hides_foreign_tenant_action():
 def test_rejection_request_requires_nonblank_reason():
     with pytest.raises(ValueError):
         api.RejectionRequest(reason="   ")
+
+
+
+def test_approve_plan_records_authenticated_actor_and_tenant_audit(monkeypatch):
+    plan = _plan("pending-approval", ActionStatus.PENDING_APPROVAL)
+    monkeypatch.setattr(api, "_plan_registry", {"pending-approval": plan})
+    monkeypatch.setattr(api, "_plan_tenants", {"pending-approval": "tenant-a"})
+    request = _request("tenant-a")
+    request.state.principal = SimpleNamespace(subject="reviewer-a")
+    persisted = {}
+    monkeypatch.setattr(
+        api, "_persist_plan",
+        lambda action, audit_event=None: persisted.update(
+            action=action, audit_event=audit_event
+        ),
+    )
+
+    result = api.approve_plan("pending-approval", request)
+
+    assert result["action"]["status"] == "approved"
+    assert result["action"]["decision_by"] == "reviewer-a"
+    assert persisted["audit_event"]["actor_id"] == "reviewer-a"
+    assert persisted["audit_event"]["details"] == {"tenant_id": "tenant-a"}
+    assert persisted["audit_event"]["event"] == "plan_approved"
