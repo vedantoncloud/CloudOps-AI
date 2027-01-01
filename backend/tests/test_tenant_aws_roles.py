@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from threading import Barrier
+from threading import Barrier, Lock
 import json
 
 import pytest
@@ -397,7 +397,7 @@ def test_concurrent_requests_for_same_tenant_share_one_sts_refresh(monkeypatch):
 
     class FakeSts:
         calls = 0
-        calls_lock = threading.Lock()
+        calls_lock = Lock()
 
         def assume_role(self, **kwargs):
             with self.calls_lock:
@@ -408,8 +408,6 @@ def test_concurrent_requests_for_same_tenant_share_one_sts_refresh(monkeypatch):
                 "SessionToken": "session",
                 "Expiration": datetime.now(timezone.utc) + timedelta(hours=1),
             }}
-
-    import threading
 
     sts = FakeSts()
     monkeypatch.setenv(
