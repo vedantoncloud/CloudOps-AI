@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from threading import Barrier
+from threading import Barrier, Lock
 import json
 
 import pytest
@@ -385,3 +385,48 @@ def test_tenant_role_mapping_rejects_duplicate_json_keys(monkeypatch, mapping):
     monkeypatch.setenv("CLOUDOPS_TENANT_AWS_ROLES", mapping)
     with pytest.raises(RuntimeError, match="without duplicate keys"):
         aws_service._tenant_role_arn("tenant-a")
+
+
+
+def test_concurrent_requests_for_same_tenant_share_one_sts_refresh(monkeypatch):
+    worker_count = 8
+    start = Barrier(worker_count)
+
+    class FakeSession:
+        pass
+
+    class FakeSts:
+        calls = 0
+        calls_lock = Lock()
+
+        def assume_role(self, **kwargs):
+            with self.calls_lock:
+                self.calls += 1
+            return {"Credentials": {
+                "AccessKeyId": "key",
+                "SecretAccessKey": "secret",
+                "SessionToken": "session",
+                "Expiration": datetime.now(timezone.utc) + timedelta(hours=1),
+            }}
+
+    sts = FakeSts()
+    monkeypatch.setenv(
+        "CLOUDOPS_TENANT_AWS_ROLES",
+        '{"tenant-a":"arn:aws:iam::123456789012:role/tenant-a"}',
+    )
+    monkeypatch.setattr(aws_service.boto3, "client", lambda *_args, **_kwargs: sts)
+    monkeypatch.setattr(aws_service.boto3, "Session", lambda **_kwargs: FakeSession())
+    aws_service._assumed_sessions.pop("tenant-a", None)
+
+    def refresh():
+        start.wait(timeout=5)
+        return aws_service._tenant_session("tenant-a")
+
+    try:
+        with ThreadPoolExecutor(max_workers=worker_count) as executor:
+            sessions = list(executor.map(lambda _index: refresh(), range(worker_count)))
+
+        assert sts.calls == 1
+        assert all(session is sessions[0] for session in sessions)
+    finally:
+        aws_service._assumed_sessions.pop("tenant-a", None)
