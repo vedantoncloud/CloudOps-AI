@@ -430,3 +430,50 @@ def test_concurrent_requests_for_same_tenant_share_one_sts_refresh(monkeypatch):
         assert all(session is sessions[0] for session in sessions)
     finally:
         aws_service._assumed_sessions.pop("tenant-a", None)
+
+
+
+def test_tenant_session_refreshes_credentials_inside_sixty_second_expiry_window(monkeypatch):
+    class FakeSession:
+        pass
+
+    class FakeSts:
+        calls = 0
+
+        def assume_role(self, **kwargs):
+            self.calls += 1
+            return {"Credentials": {
+                "AccessKeyId": "refreshed-key",
+                "SecretAccessKey": "refreshed-secret",
+                "SessionToken": "refreshed-session",
+                "Expiration": datetime.now(timezone.utc) + timedelta(hours=1),
+            }}
+
+    sts = FakeSts()
+    monkeypatch.setenv(
+        "CLOUDOPS_TENANT_AWS_ROLES",
+        '{"tenant-near-expiry":"arn:aws:iam::123456789012:role/tenant-near-expiry"}',
+    )
+    monkeypatch.setattr(aws_service.boto3, "client", lambda *_args, **_kwargs: sts)
+    monkeypatch.setattr(aws_service.boto3, "Session", lambda **_kwargs: FakeSession())
+    tenant_id = "tenant-near-expiry"
+    stale_session = FakeSession()
+    cache_key = ("arn:aws:iam::123456789012:role/tenant-near-expiry", None)
+    aws_service._assumed_sessions[tenant_id] = (
+        (datetime.now(timezone.utc) + timedelta(seconds=30)).timestamp(),
+        cache_key,
+        stale_session,
+    )
+
+    try:
+        refreshed = aws_service._tenant_session(tenant_id)
+
+        assert sts.calls == 1
+        assert isinstance(refreshed, FakeSession)
+        assert refreshed is not stale_session
+        cached_expiry, cached_key, cached_session = aws_service._assumed_sessions[tenant_id]
+        assert cached_expiry > datetime.now(timezone.utc).timestamp() + 60
+        assert cached_key == cache_key
+        assert cached_session is refreshed
+    finally:
+        aws_service._assumed_sessions.pop(tenant_id, None)
