@@ -455,3 +455,33 @@ def test_non_rfc6750_bearer_header_tokens_are_rejected(token):
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize(
+    ("expires_at", "expected_status"),
+    [
+        (1_800_000_000.0, 401),
+        (1_800_000_000.001, 200),
+    ],
+)
+def test_bearer_token_expiration_uses_exact_unix_timestamp_boundary(
+    monkeypatch, expires_at, expected_status
+):
+    import auth
+
+    now = 1_800_000_000.0
+    monkeypatch.setattr(auth.time, "time", lambda: now)
+    tokens = {
+        "boundary-token": Principal("alice", "reader", "account-a", expires_at),
+    }
+
+    response = build_client(tokens=tokens).get(
+        "/resources",
+        headers={"Authorization": "Bearer boundary-token"},
+    )
+
+    assert response.status_code == expected_status
+    if expected_status == 401:
+        assert response.headers["www-authenticate"] == "Bearer"
+    else:
+        assert response.json() == {"subject": "alice", "tenant_id": "account-a"}
