@@ -221,9 +221,13 @@ def _shared_database_ready(database_url: str) -> bool:
                 return False
 
             required_queries = (
-                "SELECT sequence, event_json, event_hash FROM audit_events LIMIT 0",
+                "SELECT sequence, event_json, event_hash, tenant_id FROM audit_events LIMIT 0",
                 "SELECT run_id, event_type, evidence_json, status, claim_token, claimed_at "
                 "FROM audit_idempotency LIMIT 0",
+                "SELECT bucket_key, window_number, request_count, updated_at "
+                "FROM rate_limit_counters LIMIT 0",
+                "SELECT action_id, scope, fingerprint, created_at "
+                "FROM lifecycle_action_claims LIMIT 0",
                 "SELECT action_id, tenant_id, payload, created_order FROM action_plans LIMIT 0",
                 "SELECT singleton_id, last_created_order FROM action_plan_state "
                 "WHERE singleton_id = 1",
