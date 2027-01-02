@@ -18,10 +18,26 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_mysql_readiness_accepts_the_complete_migrated_shared_schema():
-    assert MYSQL_URL
+def _migration_config() -> Config:
     config = Config("backend/alembic.ini")
     config.set_section_option("alembic", "sqlalchemy.url", MYSQL_URL.replace("%", "%%"))
+    return config
+
+
+def test_mysql_readiness_rejects_an_outdated_shared_schema_and_accepts_head():
+    assert MYSQL_URL
+    config = _migration_config()
     command.upgrade(config, "head")
+
+    try:
+        assert main._shared_database_ready(MYSQL_URL)
+
+        # Revision 0005 predates tenant-scoped audit events, shared rate-limit
+        # counters, and durable lifecycle claims. The readiness probe must not
+        # route traffic to this structurally incomplete schema.
+        command.downgrade(config, "0005_persistence_import_runs")
+        assert not main._shared_database_ready(MYSQL_URL)
+    finally:
+        command.upgrade(config, "head")
 
     assert main._shared_database_ready(MYSQL_URL)
