@@ -485,3 +485,49 @@ def test_bearer_token_expiration_uses_exact_unix_timestamp_boundary(
         assert response.headers["www-authenticate"] == "Bearer"
     else:
         assert response.json() == {"subject": "alice", "tenant_id": "account-a"}
+
+
+
+@pytest.mark.parametrize(
+    ("method", "token", "expected_status"),
+    [
+        ("GET", "reader-a", 200),
+        ("HEAD", "reader-a", 200),
+        ("POST", "reader-a", 403),
+        ("PUT", "reader-a", 403),
+        ("PATCH", "reader-a", 403),
+        ("DELETE", "reader-a", 403),
+        ("GET", "operator-a", 200),
+        ("HEAD", "operator-a", 200),
+        ("POST", "operator-a", 200),
+        ("PUT", "operator-a", 200),
+        ("PATCH", "operator-a", 200),
+        ("DELETE", "operator-a", 200),
+        ("GET", "admin-a", 200),
+        ("HEAD", "admin-a", 200),
+        ("POST", "admin-a", 200),
+        ("PUT", "admin-a", 200),
+        ("PATCH", "admin-a", 200),
+        ("DELETE", "admin-a", 200),
+    ],
+)
+def test_http_method_role_matrix_enforces_reader_and_operator_boundaries(
+    method, token, expected_status
+):
+    app = FastAPI()
+    app.add_middleware(AccessControlMiddleware, mode="token", tokens=TOKENS)
+    app.add_api_route(
+        "/method-policy",
+        lambda: {"ok": True},
+        methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+    )
+
+    response = TestClient(app).request(
+        method,
+        "/method-policy",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == expected_status
+    if expected_status == 403:
+        assert response.json()["detail"] == "Insufficient role"
