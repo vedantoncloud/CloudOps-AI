@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from autonomy.audit import AuditTrail
 from autonomy.audit_api import audit_trail, router
 from autonomy.gitops import GitOpsChange, GitOpsEngine
+from auth import AccessControlMiddleware, Principal
 
 
 def make_client():
@@ -196,3 +197,74 @@ def test_rejected_gitops_change_can_be_audited():
     assert len(events) == 1
     assert events[0].event == "gitops_rejected"
     assert events[0].new_status == "rejected"
+
+
+
+def test_audit_event_list_and_export_enforce_tenant_and_actor_visibility():
+    audit_trail.clear()
+    for action_id, tenant_id, actor_id in (
+        ("tenant-a-own", "tenant-a", "alice"),
+        ("tenant-a-peer", "tenant-a", "bob"),
+        ("tenant-b-peer", "tenant-b", "carol"),
+    ):
+        audit_trail.record(
+            action_id=action_id,
+            action_type="review",
+            resource_type="ec2",
+            resource_id=action_id,
+            old_status="pending",
+            new_status="approved",
+            event="approved",
+            details={"tenant_id": tenant_id},
+            actor_id=actor_id,
+        )
+
+    tokens = {
+        "operator-a": Principal("alice", "operator", "tenant-a"),
+        "admin-a": Principal("dana", "admin", "tenant-a"),
+        "reader-b": Principal("carol", "reader", "tenant-b"),
+    }
+    app = FastAPI()
+    app.add_middleware(AccessControlMiddleware, mode="token", tokens=tokens)
+    app.include_router(router)
+    client = TestClient(app)
+
+    operator_events = client.get(
+        "/autonomy/audit/events",
+        headers={"Authorization": "Bearer operator-a"},
+    )
+    assert operator_events.status_code == 200
+    assert [item["action_id"] for item in operator_events.json()] == ["tenant-a-own"]
+
+    forged_actor_filter = client.get(
+        "/autonomy/audit/events",
+        params={"actor_id": "bob"},
+        headers={"Authorization": "Bearer operator-a"},
+    )
+    assert forged_actor_filter.status_code == 403
+
+    admin_events = client.get(
+        "/autonomy/audit/events",
+        headers={"Authorization": "Bearer admin-a"},
+    )
+    assert admin_events.status_code == 200
+    assert {item["action_id"] for item in admin_events.json()} == {
+        "tenant-a-own", "tenant-a-peer"
+    }
+
+    admin_export = client.get(
+        "/autonomy/audit/events/export",
+        headers={"Authorization": "Bearer admin-a"},
+    )
+    assert admin_export.status_code == 200
+    assert {line.split('"action_id": "')[1].split('"')[0]
+            for line in admin_export.text.splitlines()} == {
+        "tenant-a-own", "tenant-a-peer"
+    }
+
+    other_tenant_events = client.get(
+        "/autonomy/audit/events",
+        headers={"Authorization": "Bearer reader-b"},
+    )
+    assert other_tenant_events.status_code == 200
+    assert [item["action_id"] for item in other_tenant_events.json()] == ["tenant-b-peer"]
